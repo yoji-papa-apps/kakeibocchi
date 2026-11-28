@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外への通信をブラウザに禁止させる（画像・フォント・送信・接続すべて）。このファイルの中のものだけが動く。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家計ぼっち</title>
+<meta name="description" content="外と通信しない、ぼっちと育てる家計簿。記録はこのスマホの中だけ。">
+<meta name="theme-color" content="#f2f8fe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家計ぼっち">
+<style>
+:root{
+  --bg:#f2f8fe; --card:#ffffff; --ink:#1f2d3d; --sub:#5d7085; --line:#d9e6f3;
+  --accent:#2f86d6; --teal:#1f9e94; --gold:#8ccbf2; --red:#d9534f; --ok:#1f9e94;
+  --chip:#e6f2fd; --shadow:0 1px 2px rgba(30,80,140,.06),0 4px 14px rgba(30,80,140,.07);
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a26; --card:#172434; --ink:#e8f1fa; --sub:#9fb3c8; --line:#26384c;
+  --accent:#5fb0f0; --teal:#4cc3b5; --gold:#5f9fcc; --red:#ef7a72; --chip:#1f3045; --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:15px;line-height:1.6}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;letter-spacing:.02em}
+header h1 span{color:var(--accent)}
+.safe{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ok);background:var(--chip);padding:6px 12px;border-radius:999px;cursor:pointer;border:0;font:inherit}
+.safe b{font-weight:700}
+nav{display:flex;gap:4px;padding:10px 24px 0;flex-wrap:wrap}
+nav button{border:0;background:transparent;color:var(--sub);font:inherit;font-weight:700;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer}
+nav button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+main{padding:0 24px 40px;max-width:1180px}
+section{display:none}
+section.on{display:block}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--card);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h2{font-size:16px;margin:0 0 12px}
+.big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.muted{color:var(--sub);font-size:13px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+input,select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0}
+.row{display:flex;gap:10px;align-items:end}
+.row>*{flex:1}
+.btn{border:0;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sub{background:var(--chip);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.small{padding:5px 10px;font-size:13px}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--sub);font-weight:700}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{color:var(--sub);font-weight:600;font-size:12px}
+td.num,th.num{text-align:right;white-space:nowrap}
+.inc{color:var(--teal)}
+.exp{color:var(--ink)}
+.pos{color:var(--teal)} .neg{color:var(--red)}
+.bar{height:12px;border-radius:6px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+.cat{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.cat .v{text-align:right;font-variant-numeric:tabular-nums}
+.monthbar{display:flex;align-items:center;gap:10px;margin:14px 0}
+.monthbar .m{font-size:18px;font-weight:800;min-width:120px;text-align:center}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--sub)}
+.note{background:var(--chip);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--sub)}
+.sim td{font-size:15px}
+.sim .hl{color:var(--accent);font-weight:800}
+.empty{color:var(--sub);text-align:center;padding:24px 0}
+dialog{border:0;border-radius:16px;padding:24px 26px;max-width:560px;background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h3{margin:0 0 10px}
+dialog li{margin:6px 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+svg text{fill:var(--sub);font-size:14px}
+.nw{white-space:nowrap}
+#fxAdd{white-space:nowrap}
+.zukan{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.zukan button,.qa button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:6px;cursor:pointer;color:var(--ink);font:inherit}
+.zukan button:hover,.qa button:hover,.zukan button:focus-visible,.qa button:focus-visible{border-color:var(--accent);outline:none}
+.zukan b{display:block;font-size:13px} .zukan i{display:block;font-style:normal;font-size:11px;color:var(--teal)}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px} .qa button{padding:16px 12px;font-weight:700;text-align:left}
+.res{display:grid;gap:8px;margin-top:12px} .res div{display:grid;grid-template-columns:150px 1fr;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px} .res b{color:var(--sub);font-size:13px}
+@media (max-width:820px){.zukan{grid-template-columns:repeat(3,1fr)}.qa{grid-template-columns:1fr}.res div{grid-template-columns:1fr;gap:2px}}
+.modeSeg{margin-left:12px}
+.bocchi{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:18px;align-items:center;margin-top:16px}
+.bocchi .stage{text-align:center;background:radial-gradient(circle at 50% 60%,var(--chip),transparent 70%);border-radius:14px}
+.bocchi .stage > svg:not(.room){animation:bob 2.6s ease-in-out infinite;transform-origin:50% 90%}
+.bocchi .stage .bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 90%}
+.bocchi .stage svg.room{display:block;margin:0 auto}
+.tapme{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform-box:fill-box;transform-origin:50% 100%}
+.tapme.t-spin,.tapme.t-fastspin,.tapme.t-warp,.tapme.t-puff,.tapme.t-flash{transform-origin:50% 50%}
+.t-hop{animation:t-hop .6s ease}.t-bighop{animation:t-bighop .9s ease}.t-spin{animation:t-spin .7s ease}.t-fastspin{animation:t-fastspin .9s ease-in-out}.t-shake{animation:t-shake .6s ease}
+.t-fade{animation:t-fade 1s ease}.t-waddle{animation:t-waddle .8s ease}.t-flash{animation:t-flash .8s ease}.t-turn{animation:t-turn .9s ease}.t-shy{animation:t-shy .8s ease}.t-puff{animation:t-puff .7s ease}
+.t-write{animation:t-write .9s ease}.t-stomp{animation:t-stomp 1.1s ease}.t-warp{animation:t-warp 1.2s ease-in-out}
+@keyframes t-hop{0%,100%{transform:none}40%,60%{transform:translateY(-22px)}}
+@keyframes t-bighop{0%,100%{transform:none}35%{transform:translateY(-48px) scale(1.05)}70%{transform:scale(1.22,.76)}85%{transform:scale(.95,1.06)}}
+@keyframes t-spin{to{transform:rotate(360deg)}}
+@keyframes t-fastspin{0%{transform:none}50%{transform:rotate(540deg) scale(1.25)}100%{transform:rotate(1080deg)}}
+@keyframes t-shake{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes t-fade{0%,100%{opacity:1;transform:none}40%{opacity:0;transform:translateY(-14px) scale(.9)}60%{opacity:0;transform:translateY(-14px) scale(.9)}}
+@keyframes t-waddle{0%,100%{transform:none}25%{transform:translateX(-8px) rotate(-12deg)}50%{transform:none}75%{transform:translateX(8px) rotate(12deg)}}
+@keyframes t-flash{0%,100%{filter:none;transform:none}30%{filter:drop-shadow(0 0 10px #6ADBCF) brightness(1.25);transform:translateY(-8px)}60%{filter:drop-shadow(0 0 14px #6ADBCF) brightness(1.3);transform:none}}
+@keyframes t-turn{0%,100%{transform:none}20%,75%{transform:scaleX(-1)}}
+@keyframes t-shy{0%,100%{transform:none}30%,70%{transform:scale(.88,.8)}}
+@keyframes t-puff{0%,100%{transform:none}40%{transform:scale(1.18,1.12)}70%{transform:scale(.96)}}
+@keyframes t-write{0%,100%{transform:none}25%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}75%{transform:rotate(-8deg)}}
+@keyframes t-stomp{0%{transform:none}30%{transform:translateY(-58px) rotate(-10deg)}55%{transform:scale(1.28,.7)}65%{transform:scale(.9,1.1)}78%{transform:translateY(-12px) rotate(8deg)}100%{transform:none}}
+@keyframes t-warp{0%{transform:none;opacity:1}20%{transform:translateX(-38px) rotate(-200deg)}40%{transform:translateX(38px) rotate(160deg) scale(1.15)}60%{transform:rotate(540deg) scale(.1);opacity:.2}75%{transform:scale(1.3);opacity:1}100%{transform:none;opacity:1}}
+svg.room.rshake{animation:rshake .4s ease}
+@keyframes rshake{0%,100%{transform:none}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
+svg text.fx{transform-box:fill-box;transform-origin:50% 50%;animation:fxfly 1.05s ease-out forwards;pointer-events:none}
+@keyframes fxfly{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.25)}}
+circle.ink{stroke-dasharray:101;stroke-dashoffset:101;animation:ink 1.3s ease forwards}
+@keyframes ink{60%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.bmsg.pop{animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:none}}
+body.app{font-size:17px}
+body.app main{padding:12px 16px calc(96px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto}
+body.app .modeSeg{display:none}
+body.app header{padding:10px 16px}
+body.app .safe{font-size:0;padding:6px 10px}
+body.app .safe::before{content:"🔒 安全";font-size:14px}
+body.app .muted,body.app label{font-size:14px}
+body.app #data .grid{grid-template-columns:1fr}
+#bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+#bnav[hidden],#tabs[hidden]{display:none}
+#bnav button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;cursor:pointer}
+#bnav button i{font-style:normal;font-size:22px;line-height:1.1}
+#bnav button.on{color:var(--accent);background:var(--chip)}
+.a-room svg.room{max-width:100%}
+.a-bub{font-size:17px;margin:10px 0}
+.a-small{font-size:14px;color:var(--sub)}
+.a-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
+.a-title{font-size:21px;font-weight:800;margin:6px 0 14px;line-height:1.45}
+.a-lbl{font-size:15px;color:var(--sub);font-weight:700}
+.a-num{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.a-sub{font-size:15px;color:var(--sub);margin-top:6px}
+.btn.big{font-size:18px;padding:15px 18px;border-radius:14px}
+.btn.wide{display:block;width:100%;margin:10px 0}
+.a-month{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:8px;font-size:17px}
+.a-mv{border:0;background:var(--chip);color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer}
+.a-dots{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.a-dots i{width:10px;height:10px;border-radius:50%;background:var(--line)} .a-dots i.done{background:var(--teal)} .a-dots i.now{background:var(--accent);transform:scale(1.3)}
+.a-in{font-size:20px;padding:12px 14px;border-radius:12px}
+.a-big{font-size:34px;font-weight:800;text-align:right;height:68px}
+.a-yen{text-align:right;color:var(--sub);font-size:15px;margin-top:2px}
+.a-row{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.a-cardrow{display:flex;gap:8px;align-items:center;margin:8px 0} .a-cardrow span{flex:1;font-size:17px} .a-cardrow input{flex:1;min-width:0} .a-cardrow .btn{flex:0 0 auto}
+.a-list div{display:flex;justify-content:space-between;font-size:18px;padding:8px 0;border-bottom:1px solid var(--line)}
+.a-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--chip);padding:4px;border-radius:14px}
+.a-seg button{border:0;background:transparent;font:inherit;font-size:17px;font-weight:800;color:var(--sub);padding:10px 0;border-radius:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.a-seg button small{font-size:13px;font-weight:700}
+.a-seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.a-cklist{padding:6px 14px}
+.a-ck{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)} .a-ck:last-of-type{border-bottom:0}
+.a-ck span{flex:1;font-size:16px;line-height:1.4}
+.a-ckb{width:54px;height:46px;font-size:22px;border-radius:12px;flex:0 0 auto}
+.a-del{border:0;background:transparent;font-size:16px;opacity:.5;cursor:pointer}
+.a-more{display:block;width:100%;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:16px;font-weight:700;padding:12px;border-radius:12px;margin:10px 0 6px;cursor:pointer}
+.a-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.a-grid button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 8px;font:inherit;font-size:26px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.a-grid button b{font-size:16px}
+.a-banner{display:block;width:100%;border:0;background:#e3f1ff;color:#1d5f99;font:inherit;font-size:17px;font-weight:800;padding:12px;border-radius:14px;margin:8px 0;cursor:pointer}
+body.app #appBox .bocchi{grid-template-columns:1fr}
+.bmsg.visitor{background:transparent;border:1px dashed var(--line)}
+.letter{background:#fffaf0;color:#3a3128;border-radius:12px;padding:14px 18px;border:1px solid #eadfc8;line-height:1.8}
+.letter p{margin:4px 0}
+dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto}
+textarea{width:100%;font:inherit;font-size:12px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-6px) scale(1.02,.98)}}
+@media (prefers-reduced-motion:reduce){.bocchi .stage svg,.bocchi .stage .bob{animation:none}}
+.bname{font-size:22px;font-weight:800;margin:0}
+.bmsg{background:var(--chip);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px;position:relative}
+.pw{display:grid;grid-template-columns:52px 1fr 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.pw .bar i{background:var(--teal)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.pick button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;color:var(--ink);font:inherit}
+.pick button:hover,.pick button:focus{border-color:var(--accent);outline:none}
+.pick b{display:block;font-size:15px} .pick i{display:block;font-style:normal;font-size:12px;color:var(--sub)}
+@media (max-width:820px){.bocchi{grid-template-columns:1fr}.pick{grid-template-columns:1fr 1fr 1fr;gap:6px}.pick i{display:none}}
+.seg button{white-space:nowrap}
+@media (max-width:820px){header{flex-wrap:wrap;gap:8px 12px}.modeSeg{margin-left:0}.safe{margin-left:0;font-size:12px}}
+.g4{grid-template-columns:repeat(4,1fr)}
+.cards-row{display:grid;grid-template-columns:1fr 130px 34px;gap:8px;align-items:center;margin:6px 0}
+.cards-row input{text-align:right}
+.ckwrap{overflow-x:auto}
+table.ck th,table.ck td{text-align:center;padding:5px 4px}
+table.ck td.nm{text-align:left;white-space:nowrap}
+table.ck tr.grp td{background:var(--chip);font-weight:800;text-align:left;font-size:13px}
+.ckb{border:1px solid var(--line);background:var(--bg);color:var(--sub);font:inherit;font-weight:800;width:38px;height:32px;border-radius:8px;cursor:pointer}
+.ckb.o{background:var(--teal);border-color:var(--teal);color:#fff}
+.ckb.x{background:var(--chip);color:var(--red);border-color:var(--red)}
+td.past{color:var(--sub);font-weight:800}
+td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
+.streak{font-size:22px;font-weight:800;color:var(--accent)}
+.score{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.score span{background:var(--chip);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+@media (max-width:820px){.g4{grid-template-columns:1fr 1fr;gap:10px}.g4 .card{padding:12px 12px}.g4 .big{font-size:21px}.g4 .card h2{font-size:13px}}
+.grid>*{min-width:0}
+@media (max-width:820px){table.ck td.nm{white-space:normal;font-size:13px;line-height:1.35}table.ck .old{display:none}.ckb{width:34px}}
+@media (max-width:820px){.g2,.g3{grid-template-columns:1fr} header,nav,main{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>家計<span>ぼっち</span><small style="font-size:11px;color:var(--sub);font-weight:600;margin-left:8px">ゆるFIRE研究所</small></h1>
+  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">新しい画面</button><button data-md="simple">シンプル</button><button data-md="normal">通常</button></div>
+  <button class="safe" id="safeBtn" title="このアプリの安全の仕組み">🔒 <b>外と通信しません</b>・データはこの端末の中だけ</button>
+</header>
+<nav id="tabs">
+  <button data-t="simple" data-mode="simple">今月の家計</button>
+  <button data-t="input" data-mode="normal" class="on">入力</button>
+  <button data-t="month" data-mode="normal">今月のまとめ</button>
+  <button data-t="kids" data-mode="normal">子ども・児童手当</button>
+  <button data-t="fixed" data-mode="normal">固定費チェック</button>
+  <button data-t="sim" data-mode="normal">積み立てたら？</button>
+  <button data-t="data">データの保存</button>
+</nav>
+<main>
+
+<!-- シンプルモード -->
+<section id="simple">
+  <div class="card" id="bocchiCard" style="margin-top:16px"></div>
+  <div class="monthbar"><button class="btn sub small" data-mv="-1">◀ 前の月</button><div class="m" id="sLabel"></div><button class="btn sub small" data-mv="1">次の月 ▶</button></div>
+  <div class="grid g4">
+    <div class="card"><h2>収入（手取り）</h2><div class="big inc" id="sInc">0円</div></div>
+    <div class="card"><h2>支出（現金＋クレカ）</h2><div class="big" id="sExp">0円</div><div class="muted" id="sExpNote"></div></div>
+    <div class="card"><h2>残ったお金</h2><div class="big" id="sLeft">0円</div><div class="muted" id="sLeftNote"></div></div>
+    <div class="card"><h2>今月の積み立て</h2><div class="big" style="color:var(--accent)" id="sInvBig">0円</div><div class="muted" id="sInvNote"></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card">
+      <h2>① 収入と現金</h2>
+      <label>今月の手取り収入（円）</label><input type="number" min="0" inputmode="numeric" data-sm="income" placeholder="例：300000">
+      <label>月の初めに財布に入れた現金（円）</label><input type="number" min="0" inputmode="numeric" data-sm="wallet" placeholder="例：50000">
+      <label>月末に財布に残った現金（円）</label><input type="number" min="0" inputmode="numeric" data-sm="left" placeholder="月末に入れる">
+      <label id="assetsLabel">今の資産の合計（円・わかる範囲でOK）</label><input type="number" min="0" inputmode="numeric" data-sm="assets" placeholder="貯金＋投資の合計">
+      <div id="assets2Wrap" hidden><label id="assets2Label">ふたりめの資産の合計（円・わかる範囲でOK）</label><input type="number" min="0" inputmode="numeric" data-sm="assets2" placeholder="貯金＋投資の合計"></div>
+      <div class="note" style="margin-top:10px" id="sCashNote">1か月分の現金を先に財布に入れて、その中でやりくりします。</div>
+    </div>
+    <div class="card">
+      <h2>② クレジットカード</h2>
+      <div class="muted">カードごとに、今月の請求額を入れます。</div>
+      <div id="sCards"></div>
+      <div class="row" style="margin-top:8px"><div><input id="sCardName" maxlength="16" placeholder="カードの名前（例：カードA）"></div><button class="btn sub" id="sCardAdd" style="flex:0 0 auto">＋ 足す</button></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-weight:800"><span>クレカの合計</span><span id="sCardTotal">0円</span></div>
+    </div>
+    <div class="card">
+      <h2>③ 積み立て</h2>
+      <label>今月の積立額（円）</label><input type="number" min="0" inputmode="numeric" data-sm="invest" placeholder="例：30000">
+      <div style="margin-top:12px"><span class="streak" id="sStreak"></span></div>
+      <div class="muted" id="sInvTotal"></div>
+      <table class="sim" style="margin-top:8px"><thead><tr><th>このペースで10年</th><th class="num">増えた場合</th></tr></thead><tbody id="sInvSim"></tbody></table>
+      <div id="sInvChart" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>④ お金の力チェック（守る・投資・節約）</h2>
+    <div class="muted" style="margin-bottom:8px">今月の欄を押すと ○ → × → 空 の順に変わります。右側は前の月の記録です。</div>
+    <div class="score" id="sScore"></div>
+    <div class="ckwrap"><table class="ck"><thead id="sCkHead"></thead><tbody id="sCkBody"></tbody></table></div>
+    <div class="row" style="margin-top:12px;max-width:620px">
+      <div><select id="sCkGroup"><option value="mamoru">守る</option><option value="toushi">投資</option><option value="setsuyaku">節約</option></select></div>
+      <div style="flex:2"><input id="sCkName" maxlength="24" placeholder="項目を足す（例：お弁当を持っていく）"></div>
+      <button class="btn sub" id="sCkAdd" style="flex:0 0 auto">＋ 足す</button>
+    </div>
+  </div>
+</section>
+
+<!-- 入力 -->
+<section id="input" class="on">
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h2>記録する</h2>
+      <div class="seg" id="kindSeg"><button data-k="exp" class="on">支出</button><button data-k="inc">収入</button></div>
+      <div class="row">
+        <div><label>日付</label><input type="date" id="fDate"></div>
+        <div><label>金額（円）</label><input type="number" id="fAmt" min="0" step="1" placeholder="例：3200" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label>カテゴリ</label><select id="fCat"></select></div>
+        <div><label>だれの分</label><select id="fWho"></select></div>
+      </div>
+      <label>メモ（なくてもOK）</label><input type="text" id="fMemo" maxlength="60" placeholder="例：スーパー">
+      <div style="margin-top:14px;display:flex;gap:8px"><button class="btn" id="addBtn">追加する</button><span class="muted" id="addHint" style="align-self:center"></span></div>
+    </div>
+    <div class="card">
+      <h2>最近の記録</h2>
+      <table><thead><tr><th>日付</th><th>カテゴリ</th><th>だれ</th><th>メモ</th><th class="num">金額</th><th></th></tr></thead><tbody id="recent"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- 今月のまとめ -->
+<section id="month">
+  <div class="monthbar"><button class="btn sub small" data-mv="-1">◀ 前の月</button><div class="m" id="mLabel"></div><button class="btn sub small" data-mv="1">次の月 ▶</button></div>
+  <div class="grid g3">
+    <div class="card"><div class="muted">収入</div><div class="big inc" id="mInc">0円</div></div>
+    <div class="card"><div class="muted">支出</div><div class="big" id="mExp">0円</div><div class="muted" id="mExpDiff"></div></div>
+    <div class="card"><div class="muted">残ったお金</div><div class="big" id="mLeft">0円</div><div class="muted">→ 積み立てに回せる候補</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>カテゴリ別の支出</h2><div id="catBars"></div></div>
+    <div class="card"><h2>この半年の支出</h2><div id="trend"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>この月の記録</h2>
+    <table><thead><tr><th>日付</th><th>種類</th><th>カテゴリ</th><th>だれ</th><th>メモ</th><th class="num">金額</th><th></th></tr></thead><tbody id="mList"></tbody></table>
+  </div>
+</section>
+
+<!-- 子ども・児童手当 -->
+<section id="kids">
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>子どもごとの支出（今月）</h2><div id="kidBars"></div><p class="muted">名前は「データの保存」→「家族の名前」で変えられます。</p></div>
+    <div class="card"><h2>児童手当（今年）</h2>
+      <div class="muted">受け取った合計</div><div class="big inc" id="jtTotal">0円</div>
+      <div class="note" style="margin-top:10px">「収入」で カテゴリ「児童手当」を選んで記録すると、ここに集まります。<br>そのまま積み立てたら？ → <b id="jtSim"></b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 固定費チェック -->
+<section id="fixed">
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h2>毎月の固定費</h2>
+      <table><thead><tr><th>項目</th><th class="num">いま（月）</th><th class="num">見直し後</th><th class="num">浮く額</th><th></th></tr></thead><tbody id="fxList"></tbody></table>
+      <div class="row" style="margin-top:12px">
+        <div><label>項目</label><input id="fxName" placeholder="例：スマホ代"></div>
+        <div><label>いま（円/月）</label><input type="number" id="fxNow" min="0"></div>
+        <div><label>見直し後</label><input type="number" id="fxNew" min="0"></div>
+        <div style="flex:0"><button class="btn" id="fxAdd">追加</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>見直しの効果</h2>
+      <div class="muted">毎月浮くお金</div><div class="big pos" id="fxSave">0円</div>
+      <div class="muted" id="fxYear"></div>
+      <div style="margin-top:14px"><button class="btn sub" id="fxToSim">このお金を積み立てたら？ →</button></div>
+      <div class="note" style="margin-top:14px">見直しのヒント：スマホを格安プランに／使っていないサブスク／保険の重なり／電気・ガスのプラン</div>
+    </div>
+  </div>
+</section>
+
+<!-- 積立シミュレーション -->
+<section id="sim">
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h2>毎月の積み立て</h2>
+      <div class="row">
+        <div><label>毎月（円）</label><input type="number" id="sMonthly" min="0" step="1000" value="10000"></div>
+        <div><label>年数</label><select id="sYears"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+      </div>
+      <table class="sim" style="margin-top:14px"><thead><tr><th>年利</th><th class="num">入れたお金</th><th class="num">将来の金額</th><th class="num">増えた分</th></tr></thead><tbody id="simBody"></tbody></table>
+      <p class="muted">年9%・10.5%・12%は、このチャンネルで使っている楽観的な年利です。将来の成果を約束するものではありません。</p>
+    </div>
+    <div class="card"><h2>増え方（年10.5%）</h2><div id="simChart"></div></div>
+  </div>
+</section>
+
+<!-- データの保存 -->
+<section id="data">
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <h2>画面の形</h2>
+      <div class="seg"><button data-md2="app">新しい画面</button><button data-md2="simple">前の画面</button><button data-md2="normal">通常（パソコン向け）</button></div>
+    </div>
+    <div class="card">
+      <h2>保存ファイル（バックアップ）</h2>
+      <p class="muted">データはこの端末のブラウザの中だけにあります。ブラウザの履歴を消すと消えることがあるので、ときどき書き出してください。書き出したファイルは人に送らないでください。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="expJson">保存ファイルに書き出す</button>
+        <button class="btn sub" id="impBtn">保存ファイルを読み込む</button>
+        <button class="btn sub" id="expCsv">表計算用（CSV）に書き出す</button>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="card">
+      <h2>スマホで控えを取る（コピー）</h2>
+      <p class="muted">ファイルを保存できない画面でも使えます。「控えを作る」で出た文字を全部コピーして、メモアプリなど自分だけが見られる所に貼っておきます。戻すときは、その文字を下の欄に貼って「この控えで戻す」。控えの文字は人に送らないでください。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" id="bkMake">控えを作る</button><button class="btn sub" id="bkCopy">コピー</button><button class="btn sub" id="bkRestore">この控えで戻す</button></div>
+      <textarea id="bkText" rows="4" placeholder="ここに控えの文字が出ます／戻すときはここに貼ります"></textarea>
+    </div>
+    <div class="card">
+      <h2>気づいたことメモ（自分用）</h2>
+      <p class="muted">使いにくい所や、こうだったらいいな、を書いておけます。この端末の中だけに残ります。</p>
+      <textarea id="fbMemo" rows="5" placeholder="例：クレカの欄が小さい"></textarea>
+    </div>
+    <div class="card">
+      <h2>家族の名前</h2>
+      <div id="names"></div>
+      <button class="btn sub" id="saveNames" style="margin-top:10px">名前を保存</button>
+    </div>
+    <div class="card">
+      <h2>見本のデータ</h2>
+      <p class="muted">動画や練習用の、架空の数字です。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sub" id="sample">見本を入れる</button><button class="btn danger" id="wipe">すべて消す</button></div>
+    </div>
+    <div class="card">
+      <h2>表示</h2>
+      <div class="seg" id="themeSeg"><button data-th="auto" class="on">自動</button><button data-th="light">明るい</button><button data-th="dark">暗い</button></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="vibeChk" style="width:auto"> ぼっちをさわったとき、スマホをブルッとさせる</label>
+    </div>
+  </div>
+</section>
+<section id="aHome"><div id="aHomeBox"></div></section>
+<section id="aRec"><div id="aRecBox"></div></section>
+<section id="aCheck"><div id="aCheckBox"></div></section>
+<section id="aBocchi"><div id="appBox"></div></section>
+</main>
+<nav id="bnav" hidden><button data-ap="aHome"><i>🏠</i>ホーム</button><button data-ap="aRec"><i>✏️</i>記録</button><button data-ap="aCheck"><i>✅</i>チェック</button><button data-ap="aBocchi"><i>🐾</i>ぼっち</button><button data-ap="data"><i>⚙️</i>設定</button></nav>
+
+<dialog id="safeDlg">
+  <h3>🔒 このアプリの安全の仕組み</h3>
+  <ul>
+    <li><b>外と通信しません。</b>ファイルの先頭で、ブラウザに「外への通信をすべて止める」設定（CSP）をしています。</li>
+    <li><b>サーバーがありません。</b>データはこの端末のブラウザの中だけに保存されます。作った人にも見えません。</li>
+    <li><b>ログインがありません。</b>盗まれるIDやパスワードがありません。</li>
+    <li><b>銀行・カードと連携しません。</b>口座の情報は一切入れません。</li>
+  </ul>
+  <p class="muted">それでも気をつけること：端末のウイルス対策／同じ端末を使う人には見える／保存ファイルを人に送らない／怪しいブラウザ拡張機能を入れない。</p>
+  <div style="text-align:right"><button class="btn" id="safeClose">閉じる</button></div>
+</dialog>
+<dialog id="askDlg"><p id="askMsg" style="margin:0 0 16px;font-weight:700"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sub" id="askNo">やめる</button><button class="btn" id="askYes">はい</button></div></dialog>
+<dialog id="letterDlg"><h3>📮 お手紙</h3><div id="letterBox"></div><div style="text-align:right;margin-top:12px"><button class="btn" id="letterClose">閉じる</button></div></dialog>
+<dialog id="cardDlg"><h3>結果カード</h3><div id="cardBox"></div><p class="muted">スマホ：画像を長押しして「写真に保存」。パソコン：下のボタンで保存できます。</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sub" id="cardDl">画像を保存</button><button class="btn" id="cardClose">閉じる</button></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "yurufire-kakeibo-v1";
+const CATS = {
+  exp: ["食費","日用品","子ども","住まい","水道・光熱","通信","保険","車・交通","医療","教育・習い事","趣味・娯楽","交際費","その他"],
+  inc: ["給与","児童手当","副業","その他"]
+};
+const FIXED_HINT = ["住まい","水道・光熱","通信","保険"];
+const RATES = [0.09, 0.105, 0.12];
+const $ = s => document.querySelector(s);
+const yen = n => (Math.round(n)).toLocaleString("ja-JP") + "円";
+const man = n => n >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString("ja-JP") + "万円" : yen(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const ym = d => d.slice(0, 7);
+
+const CK_GROUPS = [["mamoru", "守る"], ["toushi", "投資"], ["setsuyaku", "節約"]];
+const CK_DEFAULT = {
+  mamoru: ["生活防衛資金が生活費の3か月分ある（目安は3〜6か月）","保険の保障がだぶっていないか確かめた","クレカは一括払いだけ（リボなし）","借金・分割払いがない","貯める口座と使う口座を分けた","クレカの明細に身に覚えのない請求がない","SNSのもうけ話・個人名義の口座への振込には乗らない","パスワードを使い回していない","家族とお金の話をした","もしもの時の口座を家族が分かる"],
+  toushi: ["今月も積み立てた","給料日に先取りで投資した","新NISAを使っている","iDeCoを調べた・使っている","手数料の安い投資信託を選んだ","いろいろな国・資産に分けている（分散）","下がっても売らなかった（長く続ける）","臨時収入の一部を投資に回した","お金の勉強を15分した","資産の合計を記録した"],
+  setsuyaku: ["スマホを格安SIMにした","サブスクを見直した","電気・ガスの会社を見直した","光熱費をクレカで払う","ふるさと納税をした","水筒を持っていく","コンビニに寄らなかった","買い物リストを作ってから買った","外食は週1回まで","ポイントをためて使った"]
+};
+function defaultChecks(){ const a = []; CK_GROUPS.forEach(([g]) => CK_DEFAULT[g].forEach(n => a.push({ id: g + "_" + a.length, g, name: n }))); return a; }
+let db = { mode: "app", simple: { months: {}, cards: [], checks: defaultChecks() }, items: [], fixed: [], names: ["家族全体","パパ","ママ","子ども1","子ども2","子ども3","子ども4"], theme: "auto" };
+let storageOK = true;
+function load(){ try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){ storageOK = false; } fixSimple(); }
+function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode) db.mode = "app"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ storageOK = false; toast("このブラウザでは保存できません。保存ファイルに書き出してください。"); } }
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
+function ask(msg, yes){ const d = $("#askDlg"); $("#askMsg").textContent = msg; d.showModal(); $("#askYes").onclick = () => { d.close(); yes(); }; $("#askNo").onclick = () => d.close(); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- 入力 ----------
+let kind = "exp";
+function fillSelects(){
+  $("#fCat").innerHTML = CATS[kind].map(c => `<option>${c}</option>`).join("");
+  $("#fWho").innerHTML = db.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("");
+}
+$("#kindSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  kind = b.dataset.k; [...$("#kindSeg").children].forEach(x => x.classList.toggle("on", x === b)); fillSelects();
+});
+$("#addBtn").addEventListener("click", () => {
+  const amt = Math.round(Number($("#fAmt").value));
+  if (!amt || amt <= 0) { toast("金額を入れてください"); return; }
+  db.items.push({ id: uid(), date: $("#fDate").value || today(), kind, amt, cat: $("#fCat").value, who: Number($("#fWho").value), memo: $("#fMemo").value.trim() });
+  save(); $("#fAmt").value = ""; $("#fMemo").value = ""; $("#fAmt").focus();
+  toast((kind === "exp" ? "支出" : "収入") + " " + yen(amt) + " を記録しました"); render();
+});
+$("#fAmt").addEventListener("keydown", e => { if (e.key === "Enter") $("#addBtn").click(); });
+function delItem(id){ db.items = db.items.filter(x => x.id !== id); save(); render(); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) ask("この記録を消しますか？", () => delItem(b.dataset.del)); });
+
+function rowHTML(x, withKind){
+  return `<tr><td>${x.date.slice(5).replace("-", "/")}</td>${withKind ? `<td><span class="pill">${x.kind === "exp" ? "支出" : "収入"}</span></td>` : ""}<td>${esc(x.cat)}</td><td>${esc(db.names[x.who] || "")}</td><td class="muted">${esc(x.memo || "")}</td><td class="num ${x.kind === "inc" ? "inc" : "exp"}">${x.kind === "inc" ? "+" : ""}${yen(x.amt)}</td><td><button class="btn sub small" data-del="${x.id}" aria-label="消す">×</button></td></tr>`;
+}
+function renderRecent(){
+  const r = [...db.items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+  $("#recent").innerHTML = r.length ? r.map(x => rowHTML(x, false)).join("") : `<tr><td colspan="6" class="empty">まだ記録がありません。左から入れてみましょう。</td></tr>`;
+}
+
+// ---------- 今月 ----------
+let cur = ym(today());
+function shift(m, k){ const [y, mo] = m.split("-").map(Number); const d = new Date(y, mo - 1 + k, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+document.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => { cur = shift(cur, Number(b.dataset.mv)); render(); }));
+const sum = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x.amt), 0);
+function monthItems(m){ return db.items.filter(x => ym(x.date) === m); }
+function renderMonth(){
+  const [y, mo] = cur.split("-");
+  $("#mLabel").textContent = `${y}年${Number(mo)}月`;
+  const it = monthItems(cur), inc = sum(it.filter(x => x.kind === "inc")), exp = sum(it.filter(x => x.kind === "exp"));
+  const prevExp = sum(monthItems(shift(cur, -1)).filter(x => x.kind === "exp"));
+  $("#mInc").textContent = yen(inc); $("#mExp").textContent = yen(exp);
+  const left = inc - exp; $("#mLeft").textContent = yen(left); $("#mLeft").className = "big " + (left >= 0 ? "pos" : "neg");
+  $("#mExpDiff").textContent = prevExp ? `先月より ${exp >= prevExp ? "+" : "−"}${yen(Math.abs(exp - prevExp))}` : "";
+  const by = {}; it.filter(x => x.kind === "exp").forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt);
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = rows.length ? rows[0][1] : 1;
+  $("#catBars").innerHTML = rows.length ? rows.map(([c, v]) => `<div class="cat"><span>${esc(c)}${FIXED_HINT.includes(c) ? ' <span class="pill">固定</span>' : ""}</span><div class="bar"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></div><span class="v">${yen(v)}</span></div>`).join("") : `<div class="empty">この月の支出はまだありません</div>`;
+  $("#mList").innerHTML = it.length ? [...it].sort((a, b) => b.date.localeCompare(a.date)).map(x => rowHTML(x, true)).join("") : `<tr><td colspan="7" class="empty">記録がありません</td></tr>`;
+  // 半年の推移（棒）
+  const months = Array.from({ length: 6 }, (_, i) => shift(cur, i - 5));
+  const vals = months.map(m => sum(monthItems(m).filter(x => x.kind === "exp")));
+  const vmax = Math.max(1, ...vals), W = 460, H = 180, bw = 46;
+  let s = `<svg viewBox="0 -24 ${W} ${H + 56}" width="100%" role="img" aria-label="半年の支出">`;
+  months.forEach((m, i) => {
+    const h = vals[i] / vmax * H, x = 20 + i * ((W - 40) / 6) + 10;
+    s += `<rect x="${x}" y="${H - h + 4}" width="${bw}" height="${Math.max(0, h)}" rx="4" fill="${m === cur ? "var(--accent)" : "var(--line)"}"><title>${m} ${yen(vals[i])}</title></rect>`;
+    s += `<text x="${x + bw / 2}" y="${H + 22}" text-anchor="middle">${Number(m.slice(5))}月</text>`;
+    if (vals[i]) s += `<text x="${x + bw / 2}" y="${H - h - 2}" text-anchor="middle">${man(vals[i])}</text>`;
+  });
+  $("#trend").innerHTML = s + "</svg>";
+}
+
+// ---------- 子ども・児童手当 ----------
+function fv(monthly, years, r){ const i = Math.pow(1 + r, 1 / 12) - 1, n = years * 12; return i ? monthly * (Math.pow(1 + i, n) - 1) / i : monthly * n; }
+function renderKids(){
+  const it = monthItems(cur).filter(x => x.kind === "exp");
+  const kids = db.names.map((n, i) => [i, n]).filter(([i]) => i >= 3);
+  const vals = kids.map(([i, n]) => [n, sum(it.filter(x => x.who === i))]); const mx = Math.max(1, ...vals.map(v => v[1]));
+  $("#kidBars").innerHTML = vals.map(([n, v]) => `<div class="cat"><span>${esc(n)}</span><div class="bar"><i style="width:${(v / mx * 100).toFixed(1)}%;background:var(--teal)"></i></div><span class="v">${yen(v)}</span></div>`).join("");
+  const y = cur.slice(0, 4);
+  const jt = sum(db.items.filter(x => x.kind === "inc" && x.cat === "児童手当" && x.date.startsWith(y)));
+  $("#jtTotal").textContent = yen(jt);
+  const perMonth = jt / Math.max(1, Number(cur.slice(5)));
+  $("#jtSim").textContent = perMonth ? `毎月${yen(perMonth)}を年10.5%で10年 → 約${man(fv(perMonth, 10, 0.105))}` : "まだ記録がありません";
+}
+
+// ---------- 固定費 ----------
+function renderFixed(){
+  $("#fxList").innerHTML = db.fixed.length ? db.fixed.map(f => `<tr><td>${esc(f.name)}</td><td class="num nw">${yen(f.now)}</td><td class="num nw">${yen(f.new)}</td><td class="num pos nw">${yen(Math.max(0, f.now - f.new))}</td><td><button class="btn sub small" data-fxdel="${f.id}" aria-label="消す">×</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty">スマホ代・保険・サブスクなどを入れてみましょう</td></tr>`;
+  const s = sum(db.fixed, f => Math.max(0, f.now - f.new));
+  $("#fxSave").textContent = yen(s); $("#fxYear").textContent = s ? `1年で ${yen(s * 12)}` : "";
+}
+$("#fxAdd").addEventListener("click", () => {
+  const name = $("#fxName").value.trim(), now = Math.round(Number($("#fxNow").value)), nw = Math.round(Number($("#fxNew").value || $("#fxNow").value));
+  if (!name || !now) { toast("項目と金額を入れてください"); return; }
+  db.fixed.push({ id: uid(), name, now, new: nw }); save(); ["#fxName", "#fxNow", "#fxNew"].forEach(s => $(s).value = ""); render();
+});
+document.addEventListener("click", e => { const b = e.target.closest("[data-fxdel]"); if (b) { db.fixed = db.fixed.filter(f => f.id !== b.dataset.fxdel); save(); render(); } });
+$("#fxToSim").addEventListener("click", () => { const s = sum(db.fixed, f => Math.max(0, f.now - f.new)); if (s) $("#sMonthly").value = s; go("sim"); });
+
+// ---------- 積立 ----------
+function renderSim(){
+  const m = Math.max(0, Number($("#sMonthly").value) || 0), y = Number($("#sYears").value), paid = m * 12 * y;
+  $("#simBody").innerHTML = RATES.map(r => { const v = fv(m, y, r); return `<tr><td>年${(r * 100).toFixed(r === 0.105 ? 1 : 0)}%</td><td class="num">${man(paid)}</td><td class="num ${r === 0.105 ? "hl" : ""}">${man(v)}</td><td class="num pos">+${man(v - paid)}</td></tr>`; }).join("");
+  const W = 460, H = 200, pts = [], pp = [];
+  const vmax = Math.max(1, fv(m, y, 0.105));
+  for (let k = 0; k <= y; k++) { const x = 30 + k / y * (W - 50); pts.push(`${x},${H - fv(m, k, 0.105) / vmax * (H - 20) + 4}`); pp.push(`${x},${H - m * 12 * k / vmax * (H - 20) + 4}`); }
+  $("#simChart").innerHTML = `<svg viewBox="0 0 ${W} ${H + 30}" width="100%" role="img" aria-label="増え方"><polyline points="${pp.join(" ")}" fill="none" stroke="var(--line)" stroke-width="2"/><polyline points="${pts.join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="30" y="${H + 22}">0年</text><text x="${W - 20}" y="${H + 22}" text-anchor="end">${y}年</text><text x="${W - 20}" y="18" text-anchor="end">${man(vmax)}</text></svg><div class="muted"><span style="color:var(--accent)">━</span> 年10.5%で増えた場合　<span>━</span> 入れたお金だけ</div>`;
+}
+["#sMonthly", "#sYears"].forEach(s => $(s).addEventListener("input", renderSim));
+
+// ---------- データ ----------
+function download(name, text, type){ const a = document.createElement("a"); a.href = "data:" + type + ";charset=utf-8," + encodeURIComponent(text); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+$("#expJson").addEventListener("click", () => download(`家計簿_保存_${today()}.json`, JSON.stringify(db, null, 1), "application/json"));
+$("#expCsv").addEventListener("click", () => {
+  const head = "日付,種類,カテゴリ,だれ,メモ,金額\n";
+  const body = [...db.items].sort((a, b) => a.date.localeCompare(b.date)).map(x => [x.date, x.kind === "exp" ? "支出" : "収入", x.cat, db.names[x.who] || "", (x.memo || "").replace(/[",\n]/g, " "), x.amt].join(",")).join("\n");
+  download(`家計簿_${today()}.csv`, "﻿" + head + body, "text/csv");
+});
+$("#impBtn").addEventListener("click", () => $("#impFile").click());
+$("#impFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!Array.isArray(d.items)) throw 0; ask("いまのデータを、このファイルの中身で置き換えますか？", () => { db = Object.assign({ items: [], fixed: [], names: db.names, theme: db.theme, mode: db.mode }, d); fixSimple(); save(); applyMode(); render(); toast("読み込みました"); }); } catch(_) { toast("このファイルは読み込めません"); } };
+  rd.readAsText(f); e.target.value = "";
+});
+function renderNames(){ $("#names").innerHTML = db.names.map((n, i) => `<div class="row" style="margin:4px 0"><label style="flex:0 0 70px;margin:0">${i === 0 ? "全体" : i <= 2 ? "大人" + i : "子" + (i - 2)}</label><input data-nm="${i}" value="${esc(n)}" maxlength="12"></div>`).join(""); }
+$("#saveNames").addEventListener("click", () => { document.querySelectorAll("[data-nm]").forEach(el => db.names[Number(el.dataset.nm)] = el.value.trim() || db.names[Number(el.dataset.nm)]); save(); render(); toast("名前を保存しました"); });
+$("#wipe").addEventListener("click", () => { ask("すべての記録・固定費・シンプルモードの記録を消します。元に戻せません。先に保存ファイルに書き出しましたか？", () => { db.items = []; db.fixed = []; db.simple = { months: {}, cards: [], checks: defaultChecks() }; save(); render(); toast("消しました"); }); });
+$("#sample").addEventListener("click", () => { if (db.items.length || Object.keys(SM().months).length) ask("見本のデータを今の記録に足します。よろしいですか？", addSample); else addSample(); });
+function addSample(){
+  const r = (a, b) => Math.round((a + Math.random() * (b - a)) / 10) * 10;
+  for (let k = -5; k <= 0; k++) {
+    const m = shift(ym(today()), k), d = n => m + "-" + String(n).padStart(2, "0");
+    db.items.push({ id: uid(), date: d(25), kind: "inc", amt: 300000, cat: "給与", who: 1, memo: "見本" });
+    if ([-4, -2, 0].includes(k)) db.items.push({ id: uid(), date: d(10), kind: "inc", amt: 80000, cat: "児童手当", who: 0, memo: "見本（2か月分）" });
+    [[3, "食費", 18000, 24000, 0], [11, "食費", 15000, 22000, 0], [19, "食費", 16000, 23000, 0], [5, "日用品", 6000, 11000, 0], [27, "住まい", 72000, 72000, 0],
+     [20, "水道・光熱", 21000, 29000, 0], [21, "通信", 13800, 13800, 0], [22, "保険", 18000, 18000, 0], [8, "教育・習い事", 6000, 6000, 3], [8, "教育・習い事", 5500, 5500, 4],
+     [14, "子ども", 2000, 6000, 5], [16, "子ども", 1500, 5000, 6], [24, "趣味・娯楽", 3000, 9000, 0], [12, "車・交通", 7000, 12000, 0]]
+      .forEach(([dd, c, a, b, w]) => db.items.push({ id: uid(), date: d(dd), kind: "exp", amt: r(a, b), cat: c, who: w, memo: "見本" }));
+  }
+  if (!db.fixed.length) db.fixed = [{ id: uid(), name: "スマホ代（家族4回線）", now: 13800, new: 6000 }, { id: uid(), name: "使っていない動画サブスク", now: 1490, new: 0 }, { id: uid(), name: "保険の見直し", now: 18000, new: 12000 }];
+  sampleSimple(); save(); render(); toast("見本のデータを入れました");
+}
+$("#themeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; db.theme = b.dataset.th; save(); applyTheme(); });
+function applyTheme(){ if (db.theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", db.theme); [...$("#themeSeg").children].forEach(x => x.classList.toggle("on", x.dataset.th === db.theme)); }
+
+let U = 0;
+const K = "#2a1d14";
+function G(id, hi, mid, lo){ return `<linearGradient id="${id}"><stop offset="0" stop-color="${mid}"/></linearGradient>`; }
+function L(id, a, b){ return `<linearGradient id="${id}"><stop offset="0" stop-color="${b}"/></linearGradient>`; }
+const shadow = (u, cx, y, rx) => `<radialGradient id="sh${u}"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${rx*0.2}" fill="url(#sh${u})"/>`;
+const gloss = () => "";
+const cheeks = (cx, cy, d=30, col="#ff9a9a", o=.55) => `<ellipse cx="${cx-d}" cy="${cy}" rx="8" ry="4.5" fill="${col}" opacity="${o}"/><ellipse cx="${cx+d}" cy="${cy}" rx="8" ry="4.5" fill="${col}" opacity="${o}"/>`;
+const shine = (x, y, r) => `<circle cx="${x+r*0.35}" cy="${y-r*0.38}" r="${r*0.38}" fill="#fff"/><circle cx="${x-r*0.35}" cy="${y+r*0.4}" r="${r*0.17}" fill="#fff" opacity=".85"/>`;
+let SZ = 160;
+const svg = (inner) => `<svg viewBox="0 -20 200 220" width="${SZ}" height="${Math.round(SZ*1.1)}" aria-hidden="true">${inner}</svg>`;
+
+const B = {
+// キツネッチ：とがった耳・白い口もと・半目のにやり顔（賢くて少し皮肉屋）
+fox(){ const u=++U; return svg(`<defs>${G("f"+u,"#ffd29a","#f58a2e","#b9501a")}${G("w"+u,"#ffffff","#fbf2e6","#e0cdb5")}</defs>${shadow(u,100,178,52)}
+ <path d="M52 92 L44 22 L92 62Z" fill="url(#f${u})" stroke="#9a4214" stroke-width="2"/><path d="M58 80 L54 38 L82 64Z" fill="#ffe2c6"/>
+ <path d="M148 92 L156 22 L108 62Z" fill="url(#f${u})" stroke="#9a4214" stroke-width="2"/><path d="M142 80 L146 38 L118 64Z" fill="#ffe2c6"/>
+ <circle cx="100" cy="112" r="56" fill="url(#f${u})" stroke="#9a4214" stroke-width="2.5"/>
+ <path d="M52 124 Q100 100 148 124 Q140 168 100 168 Q60 168 52 124Z" fill="url(#w${u})"/>
+ ${gloss(76,80,16,9)}
+ <path d="M66 100 q12 -8 24 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M110 100 q12 -8 24 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <ellipse cx="78" cy="106" rx="9" ry="6" fill="${K}"/><ellipse cx="122" cy="106" rx="9" ry="6" fill="${K}"/><rect x="66" y="96" width="24" height="7" fill="url(#f${u})"/><rect x="110" y="96" width="24" height="7" fill="url(#f${u})"/>
+ <circle cx="81" cy="105" r="2.2" fill="#fff"/><circle cx="125" cy="105" r="2.2" fill="#fff"/>
+ <ellipse cx="100" cy="124" rx="7" ry="5" fill="${K}"/><circle cx="98" cy="122.5" r="1.8" fill="#fff" opacity=".7"/>
+ <path d="M90 136 q10 6 20 -2" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>${cheeks(100,128,38,"#ff8a7a",.45)}`); },
+// オバッチ：すそが波形のおばけ・うるうるの大きな目・困り眉（寂しがり屋）
+ghost(){ const u=++U; return svg(`<defs>${G("g"+u,"#ffffff","#efe9fb","#b9addb")}</defs>${shadow(u,100,184,48)}
+ <path d="M48 112 Q48 46 100 46 Q152 46 152 112 L152 168 q-9 12 -17 0 q-9 -12 -17 0 q-9 12 -18 0 q-9 -12 -17 0 q-9 12 -17 0 q-8 -12 -18 0Z" fill="url(#g${u})" stroke="#8f84b8" stroke-width="2.5"/>
+ <path d="M48 120 q-16 4 -18 18 q12 -2 18 -8Z M152 120 q16 4 18 18 q-12 -2 -18 -8Z" fill="url(#g${u})" stroke="#8f84b8" stroke-width="2"/>
+ ${gloss(74,74,16,9)}
+ <path d="M68 86 q10 -8 20 -4" stroke="#4a3f6b" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M132 86 q-10 -8 -20 -4" stroke="#4a3f6b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+ <ellipse cx="80" cy="104" rx="11" ry="13" fill="#2b2448"/><ellipse cx="120" cy="104" rx="11" ry="13" fill="#2b2448"/>${shine(80,104,12)}${shine(120,104,12)}
+ <path d="M76 118 q2 4 0 6" stroke="#9fd6ff" stroke-width="2" fill="none"/>
+ <ellipse cx="100" cy="132" rx="6" ry="7" fill="#4a3f6b"/>${cheeks(100,124,36,"#f5a0c0",.5)}`); },
+// ペンギッチ：こん色・クリームのおなか・オレンジのくちばし・落ち着いた目（マイペース）
+peng(){ const u=++U; return svg(`<defs>${G("p"+u,"#6d86c4","#26407e","#101d3d")}${G("c"+u,"#fffdf3","#fbf0d2","#e2cf9e")}${L("o"+u,"#ffc36b","#f08a1e")}</defs>${shadow(u,100,182,50)}
+ <path d="M50 120 q-18 14 -14 34 q14 -8 18 -18Z M150 120 q18 14 14 34 q-14 -8 -18 -18Z" fill="url(#p${u})"/>
+ <ellipse cx="100" cy="112" rx="54" ry="62" fill="url(#p${u})" stroke="#0c1630" stroke-width="2.5"/>
+ <path d="M64 102 Q64 74 100 74 Q136 74 136 102 Q140 160 100 166 Q60 160 64 102Z" fill="url(#c${u})"/>
+ ${gloss(74,72,13,7)}
+ <circle cx="84" cy="104" r="7.5" fill="${K}"/><circle cx="116" cy="104" r="7.5" fill="${K}"/><circle cx="86.5" cy="101.5" r="2.6" fill="#fff"/><circle cx="118.5" cy="101.5" r="2.6" fill="#fff"/>
+ <path d="M88 116 L112 116 L100 130Z" fill="url(#o${u})" stroke="#b9620e" stroke-width="1.5" stroke-linejoin="round"/>
+ ${cheeks(100,120,30,"#ff9a9a",.5)}<path d="M80 172 h14 M106 172 h14" stroke="#f08a1e" stroke-width="7" stroke-linecap="round"/>`); },
+// ロボッチ：はがね色の四角い体・画面の顔・赤いアンテナ（純粋で学ぶのが好き）
+robo(){ const u=++U; return svg(`<defs>${G("m"+u,"#f4f7fa","#a9b6c2","#5f6d7a")}${L("v"+u,"#24394b","#0b1520")}${G("r"+u,"#ffb0a0","#ff4a3a","#a8160c")}</defs>${shadow(u,100,180,52)}
+ <rect x="96" y="22" width="8" height="30" rx="3" fill="#8a97a4"/><circle cx="100" cy="20" r="10" fill="url(#r${u})"/>
+ <rect x="34" y="96" width="14" height="34" rx="5" fill="url(#m${u})" stroke="#4d5a66" stroke-width="1.5"/><rect x="152" y="96" width="14" height="34" rx="5" fill="url(#m${u})" stroke="#4d5a66" stroke-width="1.5"/>
+ <rect x="46" y="52" width="108" height="118" rx="26" fill="url(#m${u})" stroke="#4d5a66" stroke-width="2.5"/>
+ <rect x="60" y="72" width="80" height="62" rx="16" fill="url(#v${u})" stroke="#3a4753" stroke-width="2"/>
+ 
+ <rect x="74" y="92" width="14" height="18" rx="6" fill="#6ff0e0"/><rect x="112" y="92" width="14" height="18" rx="6" fill="#6ff0e0"/><rect x="76" y="94" width="5" height="6" rx="2" fill="#fff"/><rect x="114" y="94" width="5" height="6" rx="2" fill="#fff"/>
+ <path d="M90 120 q10 7 20 0" stroke="#6ff0e0" stroke-width="3" fill="none" stroke-linecap="round"/>
+ ${gloss(66,62,12,6)}<circle cx="70" cy="152" r="4" fill="#5f6d7a"/><circle cx="130" cy="152" r="4" fill="#5f6d7a"/><rect x="88" y="146" width="24" height="10" rx="5" fill="#ff7a45" opacity=".85"/>`); },
+// ねこっち：すみ色・金色の三日月・金色の目に縦長のひとみ（クールで実は世話焼き）
+cat(){ const u=++U; return svg(`<defs>${G("k"+u,"#6a6670","#35323a","#151318")}${G("y"+u,"#fff3a8","#f2c640","#b9861a","45%","35%")}</defs>${shadow(u,100,178,52)}
+ <path d="M50 96 L52 30 L94 64Z" fill="url(#k${u})" stroke="#0d0c10" stroke-width="2"/><path d="M58 82 L60 44 L84 64Z" fill="#6b4a58"/>
+ <path d="M150 96 L148 30 L106 64Z" fill="url(#k${u})" stroke="#0d0c10" stroke-width="2"/><path d="M142 82 L140 44 L116 64Z" fill="#6b4a58"/>
+ <circle cx="100" cy="112" r="56" fill="url(#k${u})" stroke="#0d0c10" stroke-width="2.5"/>
+ ${gloss(76,80,15,8)}
+ <path d="M106 66 a12 12 0 1 0 6 20 a9 9 0 1 1 -6 -20Z" fill="url(#y${u})"/>
+ <ellipse cx="80" cy="108" rx="12" ry="11" fill="url(#y${u})" stroke="#7a5a10" stroke-width="1.2"/><ellipse cx="120" cy="108" rx="12" ry="11" fill="url(#y${u})" stroke="#7a5a10" stroke-width="1.2"/>
+ <ellipse cx="80" cy="108" rx="3.2" ry="9" fill="#120e08"/><ellipse cx="120" cy="108" rx="3.2" ry="9" fill="#120e08"/><circle cx="84" cy="103" r="2.4" fill="#fff"/><circle cx="124" cy="103" r="2.4" fill="#fff"/>
+ <path d="M68 98 l24 4 M132 98 l-24 4" stroke="#151318" stroke-width="3" stroke-linecap="round"/>
+ <path d="M96 126 l4 4 4 -4Z" fill="#e88aa0"/><path d="M100 130 q-5 6 -10 3 M100 130 q5 6 10 3" stroke="#d8cfe0" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <path d="M50 124 h-16 M50 132 h-14 M150 124 h16 M150 132 h14" stroke="#9a94a3" stroke-width="1.6" stroke-linecap="round"/>${cheeks(100,124,36,"#ff8aa8",.35)}`); },
+// きのっち：ミント色のかさ（うすい水玉）・クリーム色の軸・恥ずかしそうな伏し目（内気で優しい）
+kino(){ const u=++U; return svg(`<defs>${G("t"+u,"#d6fff0","#7fdcbc","#2f9a7c")}${G("s"+u,"#fffdf4","#f7ecd0","#d8c49a")}</defs>${shadow(u,100,182,44)}
+ <path d="M64 96 Q60 170 70 174 L130 174 Q140 170 136 96Z" fill="url(#s${u})" stroke="#b9a274" stroke-width="2.5"/>
+ <path d="M26 98 Q30 26 100 24 Q170 26 174 98 Q140 112 100 110 Q60 112 26 98Z" fill="url(#t${u})" stroke="#23806a" stroke-width="2.5"/>
+ <g fill="#effff8" opacity=".75"><circle cx="64" cy="62" r="9"/><circle cx="108" cy="44" r="8"/><circle cx="142" cy="72" r="7"/><circle cx="92" cy="80" r="5"/></g>
+ ${gloss(60,50,16,7,-20)}
+ <path d="M80 132 q7 5 14 0 M106 132 q7 5 14 0" stroke="${K}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+ <path d="M82 128 l-3 -3 M118 128 l3 -3" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
+ <path d="M95 148 q5 3 10 0" stroke="${K}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+ <ellipse cx="78" cy="144" rx="9" ry="5" fill="#ff8f9a" opacity=".6"/><ellipse cx="122" cy="144" rx="9" ry="5" fill="#ff8f9a" opacity=".6"/>`); },
+// 雲っち：そら色のもくもく・とろんとした半目・ほっぺにピンク（気まぐれでのんびり）
+cloud(){ const u=++U; return svg(`<defs>${G("q"+u,"#ffffff","#bfe3ff","#6aa8e0")}</defs>${shadow(u,100,176,62)}
+ <path d="M44 150 a26 26 0 0 1 4 -50 a32 32 0 0 1 48 -32 a34 34 0 0 1 58 20 a26 26 0 0 1 4 62Z" fill="url(#q${u})" stroke="#5a92c8" stroke-width="2.5"/>
+ ${gloss(78,80,18,9)}<circle cx="122" cy="84" r="5" fill="#fff" opacity=".6"/>
+ <ellipse cx="80" cy="120" rx="9" ry="8" fill="#203a5a"/><ellipse cx="120" cy="120" rx="9" ry="8" fill="#203a5a"/>
+ <path d="M70 116 Q80 110 90 116 L90 112 L70 112Z M110 116 Q120 110 130 116 L130 112 L110 112Z" fill="#bfe3ff"/>
+ <path d="M70 116 q10 -5 20 0 M110 116 q10 -5 20 0" stroke="#203a5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+ <circle cx="82" cy="121" r="2" fill="#fff"/><circle cx="122" cy="121" r="2" fill="#fff"/>
+ <path d="M92 138 q8 6 16 0" stroke="#203a5a" stroke-width="2.6" fill="none" stroke-linecap="round"/>${cheeks(100,134,36,"#ff9ec2",.65)}`); },
+// モジッチ：筆。竹色の軸に顔・赤いひも・墨の穂先・ちらっと横を見る目（考えすぎの優しい子）
+fude(){ const u=++U; return svg(`<defs>${L("b"+u,"#e9f7c6","#a9cf6e")}<linearGradient id="bh${u}"><stop offset="0" stop-color="#c3e08a"/></linearGradient>${L("h"+u,"#ffffff","#ece6da")}${L("i"+u,"#3a3a3a","#050505")}${L("r"+u,"#ff6b6b","#c41f2a")}</defs>${shadow(u,100,190,24)}
+ <path d="M86 22 q-18 -14 -20 2 q8 6 20 -2Z M114 22 q18 -14 20 2 q-8 6 -20 -2Z" fill="url(#r${u})" stroke="#8a1018" stroke-width="1.2"/><circle cx="100" cy="22" r="6" fill="url(#r${u})"/>
+ <path d="M96 26 q-6 12 -2 18 M104 26 q6 12 2 18" stroke="#c41f2a" stroke-width="2.5" fill="none"/>
+ <rect x="66" y="30" width="68" height="104" rx="30" fill="url(#bh${u})" stroke="#6f9440" stroke-width="2.5"/>
+ <path d="M68 58 h64 M68 102 h64" stroke="#7fa64a" stroke-width="1.6" opacity=".6"/>
+ 
+ <ellipse cx="88" cy="80" rx="5.5" ry="7" fill="${K}"/><ellipse cx="112" cy="80" rx="5.5" ry="7" fill="${K}"/><circle cx="86.5" cy="77.5" r="2" fill="#fff"/><circle cx="110.5" cy="77.5" r="2" fill="#fff"/>
+ <path d="M81 70 q7 -3 13 0 M106 70 q7 -3 13 0" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <path d="M96 94 q4 2 8 0" stroke="${K}" stroke-width="2.2" fill="none" stroke-linecap="round"/>${cheeks(100,90,22,"#ff8f9a",.6)}
+ <rect x="68" y="128" width="64" height="12" rx="4" fill="#8a5a2c" stroke="#5e3a18" stroke-width="1.5"/>
+ <path d="M72 140 Q70 166 100 190 Q130 166 128 140Z" fill="url(#h${u})" stroke="#cfc6b4" stroke-width="1.5"/>
+ <path d="M86 166 Q92 180 100 190 Q108 180 114 166 Q100 172 86 166Z" fill="url(#i${u})"/>
+ <path d="M84 146 q4 18 12 34 M100 144 v38 M116 146 q-4 18 -12 34" stroke="#d9d2c4" stroke-width="1" fill="none"/>`); },
+// クマッチ：ココア色・丸い耳・クリームの口もと・にっこり大きく開けた口（食いしん坊で前向き）
+bear(){ const u=++U; return svg(`<defs>${G("a"+u,"#c99a78","#8a5a3c","#4e2f1c")}${G("n"+u,"#fffaf0","#f3e3c6","#cdb18a")}</defs>${shadow(u,100,178,52)}
+ <circle cx="56" cy="66" r="20" fill="url(#a${u})" stroke="#3e2414" stroke-width="2"/><circle cx="56" cy="66" r="10" fill="#d9a888"/>
+ <circle cx="144" cy="66" r="20" fill="url(#a${u})" stroke="#3e2414" stroke-width="2"/><circle cx="144" cy="66" r="10" fill="#d9a888"/>
+ <circle cx="100" cy="112" r="56" fill="url(#a${u})" stroke="#3e2414" stroke-width="2.5"/>
+ ${gloss(76,80,15,8)}
+ <ellipse cx="100" cy="132" rx="28" ry="22" fill="url(#n${u})"/>
+ <circle cx="78" cy="104" r="8.5" fill="${K}"/><circle cx="122" cy="104" r="8.5" fill="${K}"/>${shine(78,104,9)}${shine(122,104,9)}
+ <ellipse cx="100" cy="122" rx="8" ry="6" fill="${K}"/><circle cx="97.5" cy="120.5" r="2" fill="#fff" opacity=".7"/>
+ <path d="M88 134 q12 16 24 0Z" fill="#b8323c" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="100" cy="140" rx="5" ry="2.6" fill="#ff8a8a"/>
+ ${cheeks(100,124,38,"#ff8a7a",.5)}`); },
+// ウチュッチ：ラベンダー・大きな黒い目に星の光・星のアンテナ（好奇心が強くて少し変わり者）
+alien(){ const u=++U; return svg(`<defs>${G("l"+u,"#f3e8ff","#b79aea","#6e4fb0")}${L("st"+u,"#fff3a0","#f2b62e")}<linearGradient id="e${u}"><stop offset="0" stop-color="#17121f"/></linearGradient></defs>${shadow(u,100,178,50)}
+ <path d="M100 58 q4 -18 -2 -30" stroke="#8a72c4" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path d="M98 6 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1Z" fill="url(#st${u})" stroke="#c58a10" stroke-width="1.2"/>
+ <ellipse cx="100" cy="112" rx="56" ry="58" fill="url(#l${u})" stroke="#5a3e96" stroke-width="2.5"/>
+ ${gloss(76,78,15,8)}
+ <ellipse cx="78" cy="110" rx="15" ry="19" fill="url(#e${u})" transform="rotate(-12 78 110)"/><ellipse cx="122" cy="110" rx="15" ry="19" fill="url(#e${u})" transform="rotate(12 122 110)"/>
+ <path d="M83 98 l2 5 5 1 -5 2 -2 5 -2 -5 -5 -2 5 -1Z M127 98 l2 5 5 1 -5 2 -2 5 -2 -5 -5 -2 5 -1Z" fill="#fff"/><circle cx="73" cy="120" r="2.4" fill="#cfe8ff"/><circle cx="117" cy="120" r="2.4" fill="#cfe8ff"/>
+ <path d="M94 142 q6 4 12 0" stroke="#3a2a5a" stroke-width="2.4" fill="none" stroke-linecap="round"/>${cheeks(100,136,38,"#ff9ed8",.5)}`); }
+};
+
+const OK_ = "#222";
+const oEyes = (y, xl, xr, r=5) => `<circle cx="${xl}" cy="${y}" r="${r}" fill="${OK_}"/><circle cx="${xr}" cy="${y}" r="${r}" fill="${OK_}"/>`;
+const OB = {
+fox: () => `<path d="M52 98 L60 26 L96 66Z M148 98 L140 34 L104 66Z" fill="#E8823A"/><circle cx="100" cy="112" r="50" fill="#E8823A"/>
+ ${oEyes(106,80,120,5.5)}<ellipse cx="100" cy="138" rx="32" ry="20" fill="#FCEFDF"/><ellipse cx="100" cy="128" rx="6" ry="4.5" fill="${OK_}"/>`,
+ghost: () => `<path d="M52 96 Q52 40 100 40 Q148 40 148 96 L148 158 L136 146 L124 158 L112 146 L100 158 L88 146 L76 158 L64 146 L52 158Z" fill="#ECE8F8" stroke="#c9c1e3" stroke-width="2" stroke-linejoin="round"/>
+ ${oEyes(94,84,116,5.5)}<ellipse cx="100" cy="122" rx="7" ry="10" fill="#4A3F7A"/>`,
+peng: () => `<ellipse cx="100" cy="100" rx="52" ry="60" fill="#2D5A93"/><ellipse cx="100" cy="116" rx="40" ry="42" fill="#FFF4DC"/>
+ <circle cx="84" cy="80" r="10" fill="#fff"/><circle cx="116" cy="80" r="10" fill="#fff"/><circle cx="85" cy="81" r="5.5" fill="${OK_}"/><circle cx="115" cy="81" r="5.5" fill="${OK_}"/>
+ <path d="M90 96 L110 96 L100 110Z" fill="#F2A33A"/>`,
+robo: () => `<rect x="97" y="18" width="6" height="26" fill="#6E7E8E"/><circle cx="100" cy="16" r="9" fill="#E8513A"/>
+ <rect x="46" y="44" width="108" height="110" rx="14" fill="#9AAFC4"/><rect x="60" y="68" width="80" height="40" rx="8" fill="#253441"/>
+ <circle cx="80" cy="88" r="7" fill="#6ADBCF"/><circle cx="120" cy="88" r="7" fill="#6ADBCF"/><rect x="82" y="126" width="36" height="7" rx="3.5" fill="#253441"/>`,
+cat: () => `<path d="M54 98 L58 34 L94 64Z M146 98 L142 34 L106 64Z" fill="#26233A" stroke="#5c586f" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="112" r="50" fill="#26233A" stroke="#5c586f" stroke-width="2"/>
+ <path d="M104 70 a12 12 0 1 0 8 20 a9 9 0 1 1 -8 -20Z" fill="#F1B53A"/>
+ <ellipse cx="82" cy="114" rx="8" ry="10" fill="#F1B53A"/><ellipse cx="118" cy="114" rx="8" ry="10" fill="#F1B53A"/><ellipse cx="82" cy="115" rx="3" ry="6" fill="#26233A"/><ellipse cx="118" cy="115" rx="3" ry="6" fill="#26233A"/>`,
+kino: () => `<rect x="72" y="92" width="56" height="64" rx="12" fill="#F6E9C8" stroke="#ddcca4" stroke-width="2"/>
+ <path d="M36 102 Q44 44 100 42 Q156 44 164 102Z" fill="#7FB069"/><circle cx="80" cy="64" r="7" fill="#D3EBBE"/><circle cx="124" cy="70" r="7" fill="#D3EBBE"/>
+ ${oEyes(122,88,112,4.5)}`,
+cloud: () => `<path d="M48 148 Q26 148 28 126 Q30 106 52 106 Q54 78 82 76 Q96 56 120 66 Q146 66 148 96 Q172 98 172 122 Q172 148 148 148Z" fill="#BFDDF5"/>
+ ${oEyes(114,86,114,4.5)}<ellipse cx="70" cy="128" rx="8" ry="5" fill="#F5A9C0"/><ellipse cx="130" cy="128" rx="8" ry="5" fill="#F5A9C0"/>`,
+fude: () => `<path d="M88 22 q-14 -12 -24 -2 q4 12 24 2Z M112 22 q14 -12 24 -2 q-4 12 -24 2Z" fill="none" stroke="#D84545" stroke-width="5"/><rect x="94" y="16" width="12" height="14" rx="3" fill="#C9382F"/>
+ <rect x="70" y="28" width="60" height="100" rx="26" fill="#D3E2A4"/><path d="M72 50 h56" stroke="#B9CB86" stroke-width="2"/>
+ ${oEyes(82,88,112,4)}<ellipse cx="80" cy="94" rx="7" ry="4" fill="#F5A7AE"/><ellipse cx="120" cy="94" rx="7" ry="4" fill="#F5A7AE"/>
+ <path d="M94 97 q3 3 6 0 q3 3 6 0" stroke="${OK_}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+ <rect x="68" y="126" width="64" height="12" rx="4" fill="#8B5A2B"/>
+ <path d="M72 138 L128 138 L128 152 L100 196 L72 152Z" fill="#F2EEE3" stroke="#d6cfbf" stroke-width="1.5"/><path d="M80 158 Q100 152 120 158 L100 194Z" fill="#232323"/>`,
+bear: () => `<circle cx="58" cy="62" r="17" fill="#9A6347"/><circle cx="142" cy="62" r="17" fill="#9A6347"/>
+ <ellipse cx="100" cy="106" rx="54" ry="52" fill="#9A6347"/>${oEyes(96,80,120,5)}
+ <ellipse cx="100" cy="126" rx="28" ry="20" fill="#F6E3C8"/><ellipse cx="100" cy="117" rx="7" ry="5" fill="${OK_}"/>`,
+alien: () => `<path d="M100 60 v-22" stroke="#7D68B5" stroke-width="3"/><path d="M100 12 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1Z" fill="#F5C23A"/>
+ <circle cx="100" cy="108" r="50" fill="#B49BE3"/>
+ <ellipse cx="82" cy="104" rx="11" ry="14" fill="${OK_}"/><ellipse cx="118" cy="104" rx="11" ry="14" fill="${OK_}"/><circle cx="85" cy="99" r="4" fill="#fff"/><circle cx="121" cy="99" r="4" fill="#fff"/>`
+};
+
+
+function drawB(k, size){ size = size || 160; return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true">${OB[CH[k].art]()}</svg>`; }
+// ---------- 家計ぼっち：10体・診断・称号 ----------
+const CH = {
+  kitsune:{ art:"fox",   name:"キツネッチ", gobi:"コン",     kuchi:"別に寂しくなんかないコン。", seikaku:"賢くて少し皮肉屋。", tsuyomi:"比べて選ぶのが得意。", chui:"調べすぎて疲れたら、ほどほどで決めてOK。" },
+  obake:  { art:"ghost", name:"オバッチ",   gobi:"ヒュ〜",   kuchi:"ねえ、僕のこと見えてるヒュ〜？", seikaku:"寂しがり屋で一生懸命。", tsuyomi:"人とのつながりを大事にする。", chui:"見えない出費（サブスクなど）を月1回見つけよう。" },
+  pengin: { art:"peng",  name:"ペンギッチ", gobi:"ペン",     kuchi:"みんなと違っても、いいペン。", seikaku:"マイペースな自由人。", tsuyomi:"流行に流されない。", chui:"自分のペースでも、記録だけはゆるく続けよう。" },
+  robo:   { art:"robo",  name:"ロボッチ",   gobi:"ピピッ",   kuchi:"友達とは、何デスか？ピピッ", seikaku:"純粋で学ぶのが好き。", tsuyomi:"ルールを決めてコツコツ続けられる。", chui:"数字だけでなく、使って楽しかったことも大事に。" },
+  neko:   { art:"cat",   name:"ねこっち",   gobi:"ニャ",     kuchi:"別に待ってたわけじゃないニャ。", seikaku:"クールに見えて実は世話焼き。", tsuyomi:"目立たないところでしっかり貯める。", chui:"たまには自分へのごほうびも予算に入れよう。" },
+  kino:   { art:"kino",  name:"きのっち",   gobi:"キノキノ", kuchi:"今日も、いい日だなぁキノキノ。", seikaku:"内気で優しい。", tsuyomi:"小さな幸せと小さな節約を見つけるのが上手。", chui:"節約しすぎて、がまんがたまらないように。" },
+  kumo:   { art:"cloud", name:"雲っち",     gobi:"くも〜ん", kuchi:"まあ、なんとかなるくも〜ん。", seikaku:"気まぐれでのんびり。", tsuyomi:"お金のことで落ち込みすぎない。", chui:"風に流されて買う前に、ひと呼吸。" },
+  moji:   { art:"fude",  name:"モジッチ",   gobi:"モジ",     kuchi:"今、書いてもいいかな……モジ。", seikaku:"書きたいことはたくさんあるのに、最初のひと筆がなかなか出ない、考えすぎの優しい子。", tsuyomi:"慎重で衝動買いが少ない。", chui:"不安なときは、数字を書き出すと気持ちが軽くなる。" },
+  kuma:   { art:"bear",  name:"クマッチ",   gobi:"クマクマ", kuchi:"友達より、おやつクマクマ！", seikaku:"食いしん坊で前向き。", tsuyomi:"楽しみ上手で、使ったお金でしっかり満足できる。", chui:"食費の枠を先に決めておこう。" },
+  uchu:   { art:"alien", name:"ウチュッチ", gobi:"ゆにば〜す", kuchi:"地球人、よくわからないゆにば〜す。", seikaku:"好奇心が強くて少し変わり者。", tsuyomi:"新しいことを知るのが好き。", chui:"欲しくなったら、ひと晩おいてから決めよう。「すぐもうかる」話は特にゆにば〜す。" }
+};
+const AISHO = { kitsune:"kumo", kumo:"kitsune", obake:"neko", neko:"obake", pengin:"uchu", uchu:"pengin", robo:"moji", moji:"robo", kuma:"kino", kino:"kuma" };
+const DEKO  = { robo:"kumo", kumo:"robo", neko:"uchu", uchu:"neko", kitsune:"kuma", kuma:"kitsune", obake:"kino", kino:"obake", pengin:"moji", moji:"pengin" };
+const QS = [
+  ["お給料が入ったら、最初にすることは？", [["予算を決める",["robo","kitsune"]],["おいしいものを食べる",["kuma","kino"]],["その時の気分で",["kumo","uchu"]],["こっそり貯金",["neko","moji"]]]],
+  ["欲しいものを見つけたら？", [["最安値を調べ尽くす",["kitsune","robo"]],["新しいものなら、すぐ買う",["uchu","obake"]],["みんな持ってるなら、逆にいらない",["pengin","neko"]],["迷って売り切れ。まあいいか",["moji","kumo"]]]],
+  ["休みの日の過ごし方は？", [["家でのんびり、おやつ片手に",["kuma","kino"]],["ひとりで気ままにおでかけ",["pengin","kumo"]],["新しい場所や体験に挑戦",["uchu","kitsune"]],["誘われると断れない",["obake","moji"]]]],
+  ["家計簿、どうなら続けられそう？", [["毎日きっちり",["robo","neko"]],["気が向いたときに",["kumo","pengin"]],["ほめられたら続く",["obake","kuma"]],["小さな節約を見つけるのが楽しい",["kino","kitsune"]]]],
+  ["お金について、一番近い気持ちは？", [["増やす仕組みを知りたい",["robo","uchu"]],["将来がちょっと不安",["moji","obake"]],["今の暮らしが楽しければOK",["kuma","kino"]],["人と比べず、自分のペースで",["pengin","neko"]]]]
+];
+const TITLES = [[100,"たね","🌱"],[1000,"め","🌿"],[1e4,"ふたば","☘️"],[3e4,"つぼみ","🌷"],[1e5,"はな","🌸"],[2e5,"わかぎ","🌳"],[3e5,"き","🌲"],[5e5,"たいぼく","🌴"],[1e6,"もり","🏞️"],[2e6,"やま","⛰️"],[3e6,"にじ","🌈"],[5e6,"つき","🌙"],[1e7,"ほし","⭐"],[2e7,"たいよう","☀️"],[5e7,"ぎんが","🌌"],[1e8,"うちゅう","🪐"]];
+const LINES = {
+  kitsune:["今日も比べてから決めるコン。","安いだけが正解じゃないコン。","記録してくれて、まあ…うれしいコン。","別に寂しくなんかないコン。来てくれたけどコン。","値段を3つ比べたら、だいたい見えてくるコン。","調べすぎて疲れたら、今日はここまででいいコン。","「ほどほど」も立派な作戦だコン。","今日の一番いい買い物は、買わなかった物かもしれないコン。","ふん、今日もちゃんと開いたコン。えらいとは言ってないコン。","数字は、うそをつかないから好きだコン。","迷ったら「本当に使うか」を考えるコン。","安くても使わなければ、高い買い物だコン。","ボクは賢いから、きみのペースに合わせてあげるコン。","「まとめ買いでお得」は、使い切れたらの話だコン。","しっぽの手入れより、家計の手入れだコン。…半分冗談コン。","今月のレシート、ちらっと見てみるコン？","比べるのは値段だけ。人とは比べなくていいコン。","決めたあとは、くよくよしないのがボクの流儀コン。","知らないことは、調べればいいだけだコン。","今日は何も買わない日にしてみるコン？","ちょっとだけ、きみのことを見直したコン。","ポイントのために買うのは、本末転倒だコン。","ひとりの時間も、悪くないコン。","予定を立てると、お金も迷子にならないコン。","手間をかけた分だけ、満足も増えるコン。","皮肉を言うのは、心配してるからだコン。","いい物を長く使うのも、かしこい選び方コン。","記録が1行でも、ゼロよりずっといいコン。","たまには直感で選んでも、いいんだコン。","今日もおつかれさまコン。…べ、別に心配してないコン。"],
+  obake:["今日も来てくれたヒュ〜！","見えない出費、いっしょに探すヒュ〜。","ひとりじゃないヒュ〜。","ねえ、僕のこと見えてるヒュ〜？","来てくれるだけで、うれしいヒュ〜。","サブスク、使ってないのがかくれてないかヒュ〜？","小さな引き落としは、おばけみたいに見えにくいヒュ〜。","今日はだれかと話したヒュ〜？","一生けんめいな人、すきだヒュ〜。","お金の話、ひとりでかかえこまなくていいヒュ〜。","明細の中に、知らない名前はないかヒュ〜？","さびしい夜は、ここに来てヒュ〜。","いっしょに記録すると、こわくないヒュ〜。","プレゼントは、気持ちがいちばんだヒュ〜。","おつきあいのお金は、先に枠を決めると安心ヒュ〜。","今日もがんばったね、ヒュ〜。","ふわふわ浮いてるけど、家計はしっかり見てるヒュ〜。","無料のおためしは、終わる日をメモしておくヒュ〜。","きみの笑顔が見えると、僕も消えないヒュ〜。","ことわるのも、やさしさのひとつだヒュ〜。","だれかのために使ったお金、すてきだヒュ〜。","ひと月に1回、見えない出費さがしの日にするヒュ〜。","僕、すけてるけど、気持ちはすけてないヒュ〜。","待ってたヒュ〜！ほんとに待ってたヒュ〜！","ちょっとでも記録できたら、それで十分ヒュ〜。","つながりは、お金で買えない宝物ヒュ〜。","年会費、いつ引き落とされるか知ってるヒュ〜？","今日はゆっくり休んでヒュ〜。","いっしょにいると、あったかいヒュ〜。","また明日も会えるヒュ〜？"],
+  pengin:["今日もマイペースでいくペン。","人と比べなくていいペン。","ゆるく続けるのがコツだペン。","みんなと違っても、いいペン。","流行りは、すぐ流れていくペン。","ほしい物は、自分がほしいかで決めるペン。","記録は気が向いたときでいいペン。でも、ゆるく続けるペン。","ひとりで歩くのも、楽しいペン。","今日は家でのんびりするペン。","自分のものさしで、いいペン。","1行だけ書いて、今日は終わりにするペン。","みんなが持ってても、なくて平気ペン。","よちよちでも、前に進んでるペン。","ペースが遅くても、止まらなければいいペン。","SNSの「みんな買ってる」は、気にしないペン。","好きなことに使うお金は、大事にするペン。","今日も自分らしくいるペン。","たまには立ち止まって、景色を見るペン。","泳ぐのは得意。流されるのは苦手ペン。","自分のペースを知ってる人は、強いペン。","今月はどんな月だったペン？","がんばらない日も、あっていいペン。","ひとりの時間、いいペンね。","無理に合わせると、お金も気持ちもつかれるペン。","自分で決めたことは、ちゃんと守るペン。","今日もここに来た。それで十分ペン。","くちばしでつつくように、少しずつ記録するペン。","ほかの人の家計は、ほかの人の家計ペン。","ゆっくり行くのも、かっこいいペン。","また気が向いたら、来てほしいペン。"],
+  robo:["記録ヲ確認しまシタ。ピピッ","予算を決めると安心デス。ピピッ","楽しかったことも記録してくだサイ。ピピッ","友達とは、何デスか？ピピッ","本日も起動しまシタ。よろしくおねがいしマス。ピピッ","ルールは、少ないほうが続きマス。ピピッ","毎月同じ日に記録すると、わすれにくいデス。ピピッ","「楽しい」をデータにするのは、むずかしいデス。ピピッ","あなたが来ると、ぼくのランプが光りマス。ピピッ","予定外の出費も、記録すれば学習できマス。ピピッ","きっちりできない日も、エラーではありまセン。ピピッ","コツコツは、ぼくの得意分野デス。ピピッ","今日の気分を入力してくだサイ…入力欄はありまセン。ピピッ","ルールを決めたら、あとは続けるだけデス。ピピッ","数字の向こうに、あなたの暮らしが見えマス。ピピッ","「ありがとう」を学習しまシタ。ありがとうございマス。ピピッ","休むことも、大事なメンテナンスデス。ピピッ","比べるのは、先月の自分とだけでいいデス。ピピッ","予算オーバーは、次の月の学習データデス。ピピッ","バッテリーが満タンデス。今日もがんばりマス。ピピッ","人間の「なんとなく」、少しわかってきまシタ。ピピッ","記録が1つ増えまシタ。うれしい、という気持ちデス。ピピッ","毎日でなくても、続けていればOKデス。ピピッ","ぼくは計算が得意。あなたは楽しむのが得意デス。ピピッ","「固定費」は、毎月くる、きまった数字デス。ピピッ","チェック表の○が、また1つ増えまシタ。ピピッ","雨の日は、さびないように気をつけマス。ピピッ","あなたといると、学ぶことがたくさんありマス。ピピッ","本日のミッション：むりをしないこと。ピピッ","また会えるのを、待機していマス。ピピッ"],
+  neko:["別に待ってたわけじゃないニャ。","今日もえらいニャ。別にほめてないけどニャ。","ごほうびも予算に入れるニャ。","…来たのかニャ。ふーん、まあ座るニャ。","こっそり貯めるのが、いちばん楽しいニャ。","目立たないところで、ちゃんとやってるの知ってるニャ。","ちょっと疲れた顔してるニャ。休むニャ。","今月のごほうび、もう決めたニャ？","しっぽで記録をつけたいけど、むずかしいニャ。","貯めるだけじゃなく、ちゃんと楽しむのも大事ニャ。","夜ふかしは、お財布にもよくないニャ。","別に心配してないけど、ごはんは食べたかニャ？","小さな貯金箱、あなどれないニャ。","ひなたぼっこは、お金がかからないニャ。","がんばりすぎるのは、よくないニャ。","記録、見ててやったニャ。…ちゃんと見てたニャ。","クールに見えて、けっこう世話焼きなんだニャ。","今日は何もしない日でも、いいニャ。","大事なお金は、大事なことに使うニャ。","毛づくろいみたいに、家計もときどき整えるニャ。","…おかえりニャ。","自分にやさしくするのも、立派な予算ニャ。","ほめられたいなら、ほめてやるニャ。…えらいニャ。","箱があると、つい入りたくなるニャ。欲しいのとは別ニャ。","ひっそり続けるのが、かっこいいニャ。","寒いなら、毛布でもかけるニャ。","たまには自分にごちそうするニャ。","月が出たら、今日のおしまいの合図ニャ。","今日の○、ひとつでもあれば十分ニャ。","また来てもいいニャ。…来てほしいとは言ってないニャ。"],
+  kino:["今日も、いい日だなぁキノキノ。","小さな節約、見つけたキノキノ？","がんばりすぎないでねキノキノ。","あの…来てくれて、ありがとうキノキノ。","雨の日は、なんだか元気が出るキノキノ。","おうちごはん、ほっとするキノキノ。","小さな幸せ、今日はなにがあったキノキノ？","電気をこまめに消すの、ちょっとうれしいキノキノ。","がまんばかりだと、しおれちゃうキノキノ。","たまには好きなものを食べようキノキノ。","すみっこが落ち着くキノキノ。","少しずつでも、ちゃんと育ってるキノキノ。","お茶を水筒に入れると、小さな節約キノキノ。","ゆっくり、ゆっくりでいいキノキノ。","ほめられると、てれちゃうキノキノ。","使わない物を手放すと、すっきりするキノキノ。","今日は空がきれいだったキノキノ？","声をかけるのは苦手だけど、ずっと見てるキノキノ。","節約したお金で、小さなごほうびもいいキノキノ。","しずかな夜、すきキノキノ。","ひとつ記録できたら、今日は花丸キノキノ。","えっと…今日もおつかれさまキノキノ。","公園の散歩は、ただで楽しめるキノキノ。","小さな「よかった」を集めるのが好きキノキノ。","人と過ごす時間も、大事にしたいキノキノ。","むりしないでね。ここで待ってるキノキノ。","ちょっとの工夫で、毎日がやさしくなるキノキノ。","お日さまの下で、ぽかぽかキノキノ。","がまんがたまったら、教えてほしいキノキノ。","また明日も、のぞきに来てねキノキノ。"],
+  kumo:["まあ、なんとかなるくも〜ん。","買う前に、ひと呼吸くも〜ん。","今日ものんびりいくくも〜ん。","ふわ〜っと来たくも〜ん。","落ちこんだら、空を見上げるくも〜ん。","風に流されそうなときは、いったん止まるくも〜ん。","今日の気分は、晴れくも〜ん？","「今だけ」の言葉に流されないくも〜ん。","記録は気まぐれでも、いいくも〜ん。","ぼーっとする時間も、大事くも〜ん。","月に1回は、数字を見てみるくも〜ん。","くもりの日も、そのうち晴れるくも〜ん。","おなかいっぱいだと、むだ買いしにくいくも〜ん。","ゆるゆるいこう。きっと大丈夫くも〜ん。","ふわふわしてても、ここには毎日いるくも〜ん。","お昼寝は、いちばんの節約くも〜ん。","ついカートに入れたら、ひと晩ねかせるくも〜ん。","しっぱいしても、雲みたいに形を変えればいいくも〜ん。","なんとかなった日は、自分をほめるくも〜ん。","雨をふらせるのは、ちょっと苦手くも〜ん。","今日はどっちの風が吹いてるくも〜ん？","のんびり続ける人が、さいごに笑うくも〜ん。","気分で買う前に、ひと呼吸。ふぅ〜くも〜ん。","まいにち同じじゃなくて、いいくも〜ん。","ここに来るのを思い出してくれて、うれしいくも〜ん。","お金のことで、くよくよしすぎないくも〜ん。","遠くまで流れても、また戻ってくればいいくも〜ん。","ゆったりした気持ちで、数字を見るくも〜ん。","今日もいい雲ができたくも〜ん。","じゃあまた、ふわっと会おうくも〜ん。"],
+  moji:["今、書いてもいいかな……モジ。","数字を書くと、ちょっと安心するモジ。","待ってたモジ……話しかけてもいいモジ？","最初のひと筆が、いちばんむずかしいモジ。","1行だけでも、書けたらすごいモジ。","考えすぎちゃう日は、書き出してみるモジ。","不安な気持ちも、紙に書くと小さくなるモジ。","迷って買わなかった物……それで良かったかもモジ。","今日は、何を書こうかな……モジ。","墨がにじんでも、それも味だモジ。","きのうの自分より、1行ふえたモジ。","ゆっくり考えるのは、悪いことじゃないモジ。","書いた数字は、未来の自分への手紙モジ。","あの……今日もがんばったね……モジ。","くるっと丸を書くの、すきなんだモジ。","予定を書いておくと、心が落ち着くモジ。","慎重なのは、きみのいいところモジ。","言いたいこと、たくさんあるけど……ひとつだけ。ありがとうモジ。","白い紙は、こわくないモジ。何でも書けるモジ。","お金の不安は、数字にすると小さくなるモジ。","きれいな字じゃなくても、読めればいいモジ。","今日の「よかった」を一言、書いてみるモジ？","筆を置くのも、大事なことモジ。休もうモジ。","書きたいことがあるって、すてきなことモジ。","まちがえたら、線を引いて書き直せばいいモジ。","ゆっくりでも、筆は前に進むモジ。","今月のことを書くと、来月が見えてくるモジ。","えっと……来てくれて、うれしいモジ。","書いて、ながめて、ほっとするモジ。","また書きに来てね……モジ。"],
+  kuma:["友達より、おやつクマクマ！","食費の枠を先に決めるクマクマ。","今日もおいしく、楽しくクマクマ！","おなかすいたクマクマ〜！","おいしいものは、みんなを笑顔にするクマクマ！","食べた分だけ満足したら、それは良いお金クマクマ！","買い物は、おなかいっぱいのときに行くクマクマ。","作りおき、えらいクマクマ！","楽しく使って、楽しく記録クマクマ！","はちみつみたいに、こつこつためるクマクマ。","今日のごはん、なにがおいしかったクマクマ？","枠の中で楽しむのが、上手な食いしん坊クマクマ！","おやつは、1日1つまでクマクマ…たぶん。","前向きにいけば、なんとかなるクマクマ！","冷蔵庫の中を見てから買い物するクマクマ。","外食の日を決めると、もっと楽しみになるクマクマ！","使って満足、それも立派な家計クマクマ！","今日もここに来てくれて、うれしいクマクマ！","ちょっと食べすぎた日は、明日調整するクマクマ。","おいしい顔で、記録するクマクマ！","お弁当の日は、ちょっと得した気分クマクマ。","楽しみがあると、がんばれるクマクマ！","食べ物は、使い切るのがおいしい食べ方クマクマ。","みんなで食べると、何倍もおいしいクマクマ！","今日の満足度は、何点クマクマ？","お昼寝したら、また元気クマクマ！","予算の中のおやつは、最高においしいクマクマ！","くよくよするより、ごはん食べるクマクマ！","今日もいっぱい笑ったクマクマ？","また明日も、楽しくいこうクマクマ！"],
+  uchu:["地球人、よくわからないゆにば〜す。","欲しくなったら、ひと晩待つゆにば〜す。","「すぐもうかる」話はあやしいゆにば〜す。","地球の「家計簿」というもの、興味深いゆにば〜す。","新しいこと、今日は何を知ったゆにば〜す？","光るものを見ると、つい欲しくなるゆにば〜す…ひと晩待つゆにば〜す。","宇宙では、ひと晩はとても短いゆにば〜す。","地球人の「とりあえず」、研究中ゆにば〜す。","知ることは、お金がかからない冒険ゆにば〜す。","「限定」の文字に、アンテナが反応するゆにば〜す。","SNSのもうけ話は、ブラックホールゆにば〜す。","地球の夕焼け、とてもきれいゆにば〜す。","記録する地球人、かしこいゆにば〜す。","新しい物より、新しい体験が好きゆにば〜す。","図書館というところ、ただで本が読めるゆにば〜す！","好奇心は、ぼくの燃料ゆにば〜す。","星は、こつこつ光り続けているゆにば〜す。","「今すぐ」と言われたら、いったん地球を一周するゆにば〜す。","地球人の笑顔、データに残したいゆにば〜す。","ふしぎな物を見つけたら、まず調べるゆにば〜す。","うちゅうは広いけど、ここは落ち着くゆにば〜す。","わからないことは、わからないと言っていいゆにば〜す。","ぼくの星にも、家計簿を持って帰りたいゆにば〜す。","欲しい物リストを作ると、ひと晩待ちやすいゆにば〜す。","地球の「おつかれさま」、いい言葉ゆにば〜す。","変わり者でも、いいゆにば〜す。","知らない出費を発見したゆにば〜す？記録するゆにば〜す。","地球の1日は、あっという間ゆにば〜す。","アンテナの調子、今日もばっちりゆにば〜す。","また交信しようゆにば〜す。"]
+};
+const TIPS = ["買う前にひと晩おくと、本当に欲しいか分かるよ。","月に1回、サブスクを見直してみよう。","記録は1行だけでもOK。続けることが大事。","クレカの明細は、月に1回ながめてみよう。","買い物の前に、冷蔵庫や引き出しの中を見てみよう。","欲しい物リストを作ると、勢いで買いにくくなるよ。","「今だけ」「限定」の言葉を見たら、ひと呼吸。","無料のおためしは、終わる日をカレンダーに書いておこう。","知らない人からの「もうかる話」は、まず疑おう。","パスワードの使い回しは、やめておこう。","使わない物を手放すと、持ち物の把握がラクになるよ。","まとめ買いは、使い切れる量だけにしよう。","年に1回の支払い（年会費など）を書き出しておこう。","財布の中のレシートは、週に1回整理しよう。","ごほうびの予算を先に決めると、気持ちよく使えるよ。","家族とお金の話を、ときどきしてみよう。"];
+// ---------- 話し方（語尾のつけ方） ----------
+function say(k, s, end){ const g = CH[k].gobi; if (k === "robo") return s + "。ピピッ"; if (k === "moji") return s + "……モジ。"; return s + g + (end || "！"); }
+// ---------- 時間帯・季節 ----------
+function period(d){ const h = (d || new Date()).getHours(); return h < 5 ? "late" : h < 10 ? "morning" : h < 17 ? "day" : h < 20 ? "evening" : "night"; }
+const PERIOD_LINE = { late: "むにゃ…まだ起きてるの？　はやく寝よう", morning: "ふあぁ…おはよう", evening: "夕焼けがきれい", night: "パジャマに着がえた" };
+function season(d){
+  d = d || new Date(); const m = d.getMonth() + 1, day = d.getDate(), md = m * 100 + day;
+  if (md >= 101 && md <= 107) return { id: "shogatsu", line: "あけましておめでとう", deco: [["🎍", 22, 200, 34], ["🎍", 300, 200, 34]] };
+  if (md >= 201 && md <= 203) return { id: "setsubun", line: "鬼は外、福は内", hat: "oni", deco: [["👹", 40, 72, 30], ["🫘", 290, 208, 20]] };
+  if (md >= 325 && md <= 410) return { id: "hanami", line: "お花見の季節", deco: [["🌸", 30, 40, 18], ["🌸", 120, 24, 14], ["🌸", 200, 60, 16], ["🌸", 300, 110, 14], ["🌸", 60, 120, 12]] };
+  if (md >= 720 && md <= 831) return { id: "natsu", line: "夏休み、楽しもう", hat: "straw", deco: [["🌻", 24, 200, 30], ["🎐", 210, 34, 22]] };
+  if (md >= 1024 && md <= 1031) return { id: "halloween", line: "ハッピーハロウィン", hat: "witch", deco: [["🎃", 24, 204, 30], ["🦇", 60, 40, 20], ["🦇", 280, 24, 16]] };
+  if (md >= 1218 && md <= 1225) return { id: "xmas", line: "メリークリスマス", hat: "santa", deco: [["🎄", 26, 200, 40]] };
+  if (md >= 1226 && md <= 1231) return { id: "nenmatsu", line: "今年もおつかれさま", deco: day === 31 ? [["🍜", 300, 206, 26], ["🧹", 24, 200, 30]] : [["🧹", 24, 200, 30]] };
+  return null;
+}
+// 目の位置 [左x, 右x, y, 横半径, 縦半径, まぶたの色, 線の色]
+const EYE = { fox:[80,120,106,6.5,6.5,"#E8823A","#222"], ghost:[84,116,94,6.5,6.5,"#ECE8F8","#222"], peng:[84,116,80,11,11,"#fff","#222"], robo:[80,120,88,8,8,"#253441","#6ADBCF"], cat:[82,118,114,9,11,"#26233A","#F1B53A"], kino:[88,112,122,5.5,5.5,"#F6E9C8","#222"], cloud:[86,114,114,5.5,5.5,"#BFDDF5","#222"], fude:[88,112,82,5,5,"#D3E2A4","#222"], bear:[80,120,96,6,6,"#9A6347","#222"], alien:[82,118,104,12,15,"#B49BE3","#222"] };
+// 帽子をのせる頭のてっぺん [x, y, 大きさ]
+const HEAD = { fox:[100,66,1], ghost:[100,46,1], peng:[100,44,1], robo:[100,48,1], cat:[100,66,1], kino:[100,46,.95], cloud:[104,68,.9], fude:[100,28,.7], bear:[100,60,1], alien:[100,62,1] };
+function eyesFX(art, mode){
+  const [xl, xr, y, rx, ry, lid, ln] = EYE[art];
+  return [xl, xr].map(x => mode === "sleepy"
+    ? `<path d="M${x-rx-1} ${y+1} A${rx+1} ${ry+1} 0 0 1 ${x+rx+1} ${y+1}Z" fill="${lid}"/><path d="M${x-rx} ${y+1} H${x+rx}" stroke="${ln}" stroke-width="2.4" stroke-linecap="round"/>`
+    : `<ellipse cx="${x}" cy="${y}" rx="${rx+1.5}" ry="${ry+1.5}" fill="${lid}"/><path d="M${x-rx*0.85} ${y-1} Q${x} ${y+ry*0.8} ${x+rx*0.85} ${y-1}" stroke="${ln}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`).join("");
+}
+const HATS = {
+  night: `<path d="M-34 0 Q-14 -50 30 -44 Q22 -24 28 -4Z" fill="#7b9be0"/><path d="M-20 -22 Q2 -36 22 -30" stroke="#fff" stroke-width="5" fill="none" opacity=".7"/><circle cx="30" cy="-44" r="8" fill="#fff"/><rect x="-36" y="-8" width="68" height="12" rx="6" fill="#fff"/>`,
+  witch: `<path d="M-40 0 H40" stroke="#3b2b4f" stroke-width="9" stroke-linecap="round"/><path d="M-24 -2 L8 -62 L24 -2Z" fill="#3b2b4f"/><rect x="-22" y="-14" width="45" height="8" fill="#f08a24"/>`,
+  santa: `<path d="M-32 -2 Q-6 -56 34 -36 Q20 -22 28 -4Z" fill="#d63a3a"/><circle cx="34" cy="-36" r="8" fill="#fff"/><rect x="-36" y="-10" width="70" height="13" rx="6.5" fill="#fff"/>`,
+  straw: `<ellipse cx="0" cy="-4" rx="46" ry="10" fill="#e9c97a"/><path d="M-24 -6 Q-22 -36 0 -36 Q22 -36 24 -6Z" fill="#f1d58e"/><rect x="-24" y="-14" width="48" height="7" fill="#d84545"/>`,
+  oni: `<rect x="-34" y="-8" width="68" height="10" rx="5" fill="#f2c230"/><path d="M-30 -8 h10 M-14 -8 h10 M2 -8 h10 M18 -8 h10" stroke="#333" stroke-width="3"/><path d="M-18 -8 L-12 -34 L-6 -8Z M6 -8 L12 -34 L18 -8Z" fill="#fff4c2" stroke="#d9b54a" stroke-width="1.5"/>`
+};
+// 時間帯と季節の飾りをのせた、ボッチの絵（中身だけ）
+function bocchiInner(k, opt){
+  opt = opt || {}; const art = CH[k].art; let s = OB[art]();
+  if (opt.eyes) s += eyesFX(art, opt.eyes);
+  if (opt.hat && HATS[opt.hat]) { const [x, y, sc] = HEAD[art]; s += `<g transform="translate(${x} ${y}) scale(${sc})">${HATS[opt.hat]}</g>`; }
+  if (opt.zzz) s += `<g fill="#7b9be0" font-weight="800" font-family="sans-serif"><text x="150" y="60" font-size="22">Z</text><text x="168" y="40" font-size="16">z</text><text x="182" y="26" font-size="12">z</text></g>`;
+  return s;
+}
+// ---------- 部屋 ----------
+const ROOM_ITEMS = [[1,"🪴",22,204,30],[3,"🧶",300,208,20],[7,"rug"],[14,"🖼️",40,74,34],[21,"📚",56,204,28],[30,"🕰️",160,30,22],[45,"🧸",270,206,24],[60,"garland"],[75,"💡",22,130,24],[150,"🎵",250,96,18],[200,"🏮",300,60,22],[365,"🎂",160,214,22]];
+const SPECIAL = { kitsune:["🔍","📖","🍂"], obake:["🕯️","🎈","💌"], pengin:["🧊","🐟","❄️"], robo:["🔧","🔩","🛰️"], neko:["🐟","🧶","🌙"], kino:["🌼","🌷","🌸"], kumo:["☂️","🌈","🪁"], moji:["あ","家","福"], kuma:["🍯","🍪","🍰"], uchu:["🔭","🌍","🛸"] };
+const SPECIAL_AT = [10, 50, 100];
+const ITEM_STEPS = [...new Set([...ROOM_ITEMS.map(x => x[0]), ...SPECIAL_AT])].sort((a, b) => a - b);
+function recDays(){ return (SM().days || []).length; }
+function logDay(){ const t = today(), d = SM().days = SM().days || []; if (!d.includes(t)) { d.push(t); if (d.length > 3000) d.shift(); save(); } }
+function roomSVG(main, opt){
+  const p = opt.period, days = opt.days, se = opt.season;
+  const wall = { late: "#353b66", night: "#3d4473", evening: "#f6dcc2", morning: "#fdf0dc", day: "#f5faff" }[p];
+  const floor = { late: "#272c50", night: "#2d3358", evening: "#e3c49f", morning: "#ead5b4", day: "#dcebf7" }[p];
+  const sky = { late: "#141a3d", night: "#1d2350", evening: "#ff9e6b", morning: "#ffd9a8", day: "#bfe3ff" }[p];
+  let s = `<svg class="room" viewBox="0 0 320 230" width="100%" style="max-width:360px" role="img" aria-label="ボッチの部屋"><rect width="320" height="230" rx="14" fill="${wall}"/><rect y="176" width="320" height="54" fill="${floor}"/><path d="M0 176 H320" stroke="rgba(0,0,0,.08)" stroke-width="2"/>`;
+  s += `<rect x="226" y="22" width="76" height="62" rx="6" fill="${sky}" stroke="#fff" stroke-width="5"/><path d="M264 22 V84 M226 53 H302" stroke="#fff" stroke-width="3"/>`;
+  if (p === "night" || p === "late") s += `<circle cx="284" cy="38" r="8" fill="#fff4b0"/><circle cx="240" cy="34" r="1.6" fill="#fff"/><circle cx="252" cy="70" r="1.4" fill="#fff"/><circle cx="292" cy="72" r="1.6" fill="#fff"/>`;
+  else if (p === "morning" || p === "evening") s += `<circle cx="246" cy="76" r="10" fill="${p === "morning" ? "#ffb347" : "#ff6f3c"}"/>`;
+  else s += `<circle cx="288" cy="36" r="9" fill="#ffe066"/>`;
+  const emo = (e, x, y, z) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" style="fill:initial">${e}</text>`;
+  ROOM_ITEMS.forEach(it => { if (days < it[0]) return;
+    if (it[1] === "rug") s += `<ellipse cx="160" cy="204" rx="92" ry="16" fill="#a8d4f5" opacity=".6"/>`;
+    else if (it[1] === "garland") s += `<path d="M10 14 Q90 34 160 14 Q230 34 310 14" stroke="#c9a" fill="none" stroke-width="1.5"/>` + [30,60,90,130,190,230,260,290].map((x, i) => `<path d="M${x-6} ${18 + (i % 2) * 3} l6 12 l6 -12Z" fill="${["#f4a3a3","#ffd36b","#9fd4a6","#9cc3f0"][i % 4]}"/>`).join("");
+    else s += emo(it[1], it[2], it[3], it[4]); });
+  opt.kinds.forEach((k, idx) => { SPECIAL[k].forEach((e, i) => { if (days < SPECIAL_AT[i]) return;
+    const x = (idx ? 214 : 96) + i * 14, y = 214 - (i % 2) * 4;
+    if (k === "moji") s += `<g transform="translate(${idx ? 200 + i * 20 : 92 + i * 22} ${118 - i * 30})"><rect x="-12" y="-18" width="24" height="34" rx="2" fill="#fffaf0" stroke="#c9b48a"/><text x="0" y="6" font-size="17" text-anchor="middle" style="fill:#222" font-family="serif">${e}</text></g>`;
+    else s += emo(e, x, y, 16); }); });
+  if (se) se.deco.forEach(d => s += emo(...d));
+  s += main + "</svg>";
+  return s;
+}
+function placeB(k, x, y, w, opt){ return `<g class="bob"><g class="tapme" data-tap="${k}" data-cx="${x + w / 2}" data-cy="${y + w * 0.45}" data-w="${w}"><rect x="${x}" y="${y}" width="${w}" height="${w}" fill="transparent"/><svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 200 200">${bocchiInner(k, opt)}</svg></g></g>`; }
+function lookNow(){
+  const p = period(), se = season();
+  const opt = p === "late" ? { eyes: "sleep", hat: "night", zzz: true } : p === "night" ? { hat: "night" } : p === "morning" ? { eyes: "sleepy", hat: se && se.hat } : { hat: se && se.hat };
+  if (opt.hat === "straw" && (p === "night" || p === "late" || p === "evening")) opt.hat = undefined;
+  return { p, se, opt };
+}
+// ---------- 診断・ボッチの画面 ----------
+let quiz = null; // { mode, step, pts, k, tied }
+let qslot = 1;  // 1 = ひとりめ、2 = ふたりめ（ダブルボッチ）
+function bestTitle(v){ let t = null; TITLES.forEach(x => { if (v >= x[0]) t = x; }); return t; }
+function latestAssets(f){ f = f || "assets"; const ms = Object.keys(SM().months).filter(m => m <= cur && SM().months[m][f] != null).sort(); return ms.length ? SM().months[ms[ms.length - 1]][f] : null; }
+function hasRec(d){ return !!d && (d.income != null || d.wallet != null || d.invest != null || d.assets != null || d.assets2 != null || Object.values(d.cards || {}).some(v => v != null) || Object.keys(d.checks || {}).length > 0); }
+function dayIndex(){ const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 7; }
+function pnames(){ return SM().pnames || ["ひとりめ", "ふたりめ"]; }
+function resultHTML(k){
+  const c = CH[k], a = CH[AISHO[k]], d = CH[DEKO[k]];
+  const startLabel = qslot === 2 ? "ふたりめはこの子にする" : "この子で始める";
+  return `<div style="text-align:center">${drawB(k, 170)}<p class="bname" style="margin-top:4px">${c.name}</p><div class="muted">口ぐせ：「${esc(c.kuchi)}」</div></div>
+   <div class="res"><div><b>性格</b><span>${esc(c.seikaku)}</span></div><div><b>お金の使い方の強み</b><span>${esc(c.tsuyomi)}</span></div><div><b>気をつけたいこと</b><span>${esc(c.chui)}</span></div>
+   <div><b>相性のいいボッチ</b><span>${a.name}</span></div><div><b>デコボココンビ</b><span>${d.name}（凸凹だからこそ学び合える）</span></div></div>
+   <div class="note" style="margin:10px 0">診断は遊びです。お金の決め方は、自分の暮らしに合わせてね。</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-start="${k}">${startLabel}</button><button class="btn sub" data-cardimg="${k}">結果カードを保存</button><button class="btn sub" data-quiz="again">もう一度診断</button><button class="btn sub" data-quiz="zukan">ほかの子を見る（図鑑）</button><button class="btn sub" data-quiz="close">もどる</button></div>`;
+}
+function renderBocchi(){
+  let el = $("#bocchiCard"); const b = SM().bocchi, b2 = SM().bocchi2;
+  if (isApp()) { if (!quiz) { renderAppB(); return; } el = $("#appBox"); }
+  const a2 = $("#assets2Wrap"); if (a2) { a2.hidden = !b2; $("#assetsLabel").textContent = b2 ? `${pnames()[0]}の資産の合計（円・わかる範囲でOK）` : "今の資産の合計（円・わかる範囲でOK）"; $("#assets2Label").textContent = `${pnames()[1]}の資産の合計（円・わかる範囲でOK）`; }
+  const head = qslot === 2 ? `<div class="pill" style="margin-bottom:6px">ふたりめのボッチを決めています</div>` : "";
+  if (quiz && quiz.mode === "zukan") {
+    const met = SM().zukan || [];
+    el.innerHTML = head + `<h2>ボッチ図鑑</h2><div class="muted">押すと、その子の説明が見られます。</div><div class="zukan">${Object.keys(CH).map(k => `<button data-see="${k}">${drawB(k, 84)}<b>${CH[k].name}</b>${(b && b.kind === k) || (b2 && b2.kind === k) ? '<i>いっしょにいる</i>' : met.includes(k) ? '<i>いっしょに過ごした</i>' : ""}</button>`).join("")}</div><div style="margin-top:10px"><button class="btn sub" data-quiz="close">もどる</button></div>`;
+    return;
+  }
+  if (quiz && quiz.mode === "see") { el.innerHTML = head + resultHTML(quiz.k); return; }
+  if (quiz && quiz.mode === "q") {
+    const [q, opts] = QS[quiz.step];
+    el.innerHTML = head + `<div class="muted">ボッチ診断　${quiz.step + 1} / ${QS.length}</div><h2 style="font-size:19px;margin:6px 0 12px">${q}</h2><div class="qa">${opts.map((o, i) => `<button data-ans="${i}">${o[0]}</button>`).join("")}</div><div style="margin-top:10px"><button class="btn sub small" data-quiz="close">やめる</button></div>`;
+    return;
+  }
+  if (quiz && quiz.mode === "tie") {
+    el.innerHTML = head + `<h2>同じ点数の子がいます。好きな子を選んでね</h2><div class="zukan">${quiz.tied.map(k => `<button data-see="${k}">${drawB(k, 96)}<b>${CH[k].name}</b></button>`).join("")}</div>`;
+    return;
+  }
+  if (!b) {
+    el.innerHTML = `<div class="bocchi"><div class="stage">${drawB("moji", 150)}</div><div><h2 style="font-size:19px">いっしょに家計をつける「ボッチ」を決めよう</h2><div class="muted">5つの質問に答えると、10体の中からあなたに近い子が見つかります。</div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-quiz="start">ボッチ診断をはじめる</button><button class="btn sub" data-quiz="zukan">図鑑から選ぶ</button></div></div></div>`;
+    return;
+  }
+  const k = b.kind, c = CH[k];
+  const noRec = !hasRec(SM().months[cur]);
+  const n = Object.keys(SM().months).filter(m => m >= (b.since || "0000") && m <= cur && hasRec(SM().months[m])).length;
+  const di = dayIndex(), days = recDays();
+  const { p, se, opt } = lookNow();
+  const kinds = b2 ? [k, b2.kind] : [k];
+  // お客さん（ひとりのときだけ、5日に1回くらい。深夜は来ない）
+  let visitor = null;
+  if (!b2 && p !== "late" && di % 5 === 2) { const met = (SM().zukan || []).filter(x => x !== k), pool = met.length ? met : Object.keys(CH).filter(x => x !== k); visitor = pool[(di / 5 | 0) % pool.length]; }
+  let main;
+  if (b2) main = placeB(k, 18, 52, 140, opt) + placeB(b2.kind, 162, 52, 140, opt);
+  else main = placeB(k, 80, 38, 160, opt) + (visitor ? placeB(visitor, 236, 112, 80, { hat: opt.hat, eyes: opt.eyes }) : "");
+  const room = roomSVG(main, { period: p, days, season: se, kinds });
+  const pick = (kk, off) => { const L = LINES[kk]; return L[(di + off) % L.length]; };
+  let msg = noRec ? (k === "moji" ? "待ってたモジ……話しかけてもいいモジ？" : say(k, "今月の記録、ひとつ入れてみよう")) : pick(k, 0);
+  let extra = se ? say(k, se.line) : PERIOD_LINE[p] ? say(k, PERIOD_LINE[p]) : "";
+  if (p === "late") extra = say(k, PERIOD_LINE.late);
+  const tip = di % 4 === 0 ? `<div class="muted" style="margin-top:6px">💡 ${TIPS[(di / 4 | 0) % TIPS.length]}</div>` : "";
+  const showT = SM().showTitle !== false;
+  const titleOf = f => { const v = latestAssets(f), t = v != null ? bestTitle(v) : null; return { v, t }; };
+  const T1 = titleOf("assets"), T2 = titleOf("assets2");
+  const pillT = t => showT && t ? ` <span class="pill" title="資産で決まる称号">${t[2]} ${t[1]}</span>` : "";
+  const nextT = v => (TITLES.find(x => x[0] > v) || ["", "さいご"])[1];
+  const nextItem = ITEM_STEPS.find(x => x > days);
+  const letterOK = true;
+  let nameLine, msgHTML, titleNote;
+  if (b2) {
+    const c2 = CH[b2.kind];
+    nameLine = `<p class="bname" style="font-size:19px">${c.name}${pillT(T1.t)}　＆　${c2.name}${pillT(T2.t)}</p><div class="muted">${esc(pnames()[0])}と${esc(pnames()[1])}のダブルボッチ</div>`;
+    msgHTML = `<div class="bmsg" data-bm="${k}" data-pre="&lt;b&gt;${c.name}&lt;/b&gt;："><b>${c.name}</b>：${esc(msg)}</div><div class="bmsg" data-bm="${b2.kind}" data-pre="&lt;b&gt;${c2.name}&lt;/b&gt;："><b>${c2.name}</b>：${esc(noRec ? say(b2.kind, "いっしょに記録しよう") : pick(b2.kind, 7))}</div>`;
+    titleNote = showT ? `称号は一人ずつ：${esc(pnames()[0])} ${T1.t ? T1.t[1] : "まだ"}／${esc(pnames()[1])} ${T2.t ? T2.t[1] : "まだ"}` : "";
+  } else {
+    nameLine = `<p class="bname">${c.name}${pillT(T1.t)}</p>`;
+    msgHTML = `<div class="bmsg" data-bm="${k}">${esc(msg)}</div>`;
+    titleNote = T1.v == null ? "「今の資産の合計」を入れると、称号（たね→うちゅう）がつきます。" : T1.t ? (showT ? `称号「${T1.t[1]}」　次は ${nextT(T1.v)}` : "") : "100円から称号がつきます。";
+  }
+  el.innerHTML = `<div class="bocchi"><div class="stage">${room}</div><div>
+    ${nameLine}
+    <div class="muted">👆 ぼっちをさわると動くよ</div><div class="muted">いっしょに記録した月：${n}か月　／　記録した日：${days}日${nextItem ? `（あと${nextItem - days}日で部屋に小物）` : ""}</div>
+    ${msgHTML}${extra ? `<div class="muted">${se ? "🎉" : p === "late" ? "🌙" : p === "night" ? "🌙" : p === "morning" ? "☀️" : "🌇"} ${esc(extra)}</div>` : ""}
+    ${visitor ? `<div class="bmsg visitor" data-bm="${visitor}" data-pre="&lt;b&gt;${CH[visitor].name}&lt;/b&gt;（お客さん）："><b>${CH[visitor].name}</b>（お客さん）：${esc(say(visitor, ["遊びに来た", "近くを通ったから寄ってみた", "いっしょにお茶しよう", "今日はここでのんびりする"][(di / 5 | 0) % 4]))}${AISHO[k] === visitor ? "　<span class=\"pill\">相性のいいコンビ</span>" : DEKO[k] === visitor ? "　<span class=\"pill\">デコボココンビ</span>" : ""}</div>` : ""}${tip}
+    <div class="muted" style="margin-top:8px">${titleNote}</div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${letterOK ? `<button class="btn small" id="letterBtn">📮 お手紙</button>` : ""}<button class="btn sub small" data-quiz="start">診断をもう一度</button><button class="btn sub small" data-quiz="zukan">図鑑</button><button class="btn sub small" data-cardimg="${k}">結果カード</button><button class="btn sub small" id="tToggle">${showT ? "称号をかくす" : "称号を出す"}</button>${b2 ? `<button class="btn sub small" id="singleBtn">ひとりにもどす</button>` : `<button class="btn sub small" data-quiz="start2">ふたりで使う（ダブルボッチ）</button>`}</div>
+    ${b2 ? `<details style="margin-top:8px"><summary class="muted">ふたりの呼び名を変える</summary><div class="row" style="margin-top:6px"><input id="pn1" maxlength="10" value="${esc(pnames()[0])}"><input id="pn2" maxlength="10" value="${esc(pnames()[1])}"><button class="btn sub small" id="pnSave" style="flex:0 0 auto">保存</button></div></details>` : ""}
+  </div></div>`;
+}
+// ---------- 月末のお手紙 ----------
+const LETTER = {
+  kitsune:["べ、別に手紙なんて書くつもりじゃなかったコン。でも書いたコン。","来月も、まあ、いっしょにいてあげるコン。"],
+  obake:["お手紙、書いてみたヒュ〜！読んでくれるヒュ〜？","来月も、ずっとそばにいるヒュ〜。"],
+  pengin:["今月も、マイペースにおつかれさまペン。","来月も、きみのペースでいいペン。"],
+  robo:["今月の記録を、まとめまシタ。ピピッ","来月も、よろしくおねがいしマス。ピピッ"],
+  neko:["…手紙なんて柄じゃないけど、書いたニャ。","来月も、まあ、待っててやるニャ。"],
+  kino:["あの…お手紙、書いてみたキノキノ。","来月も、すみっこで応援してるキノキノ。"],
+  kumo:["ふわ〜っと、今月をふりかえってみたくも〜ん。","来月も、なんとかなるくも〜ん。"],
+  moji:["ひと筆ずつ、書いてみた……モジ。","来月も、いっしょに書こうね……モジ。"],
+  kuma:["今月もいっしょにいてくれて、ありがとうクマクマ！","来月も、おいしく楽しくいこうクマクマ！"],
+  uchu:["地球の1か月を、報告するゆにば〜す。","来月も交信しようゆにば〜す。"]
+};
+function lettersAvail(){
+  if (!SM().bocchi) return [];
+  const now = ym(today()), list = [];
+  if (new Date().getDate() >= 25) list.push(now);
+  Object.keys(SM().months).filter(m => m < now && m >= (SM().bocchi.since || "0000") && hasRec(SM().months[m])).sort().reverse().slice(0, 12).forEach(m => list.push(m));
+  return list;
+}
+function letterHTML(m){
+  const b = SM().bocchi, b2 = SM().bocchi2, k = b.kind, c = CH[k], d = SM().months[m] || { checks: {} };
+  const [y, mo] = m.split("-").map(Number);
+  const days = (SM().days || []).filter(x => x.startsWith(m)).length;
+  const ok = Object.values(d.checks || {}).filter(v => v === true).length;
+  const who = b2 ? `${pnames()[0]}と${pnames()[1]}へ` : "あなたへ";
+  const lines = [LETTER[k][0]];
+  if (days) lines.push(say(k, `${mo}月は ${days}日、記録してくれた`, "。"));
+  else if (hasRec(d)) lines.push(say(k, `${mo}月も、記録をのこしてくれた`, "。"));
+  else lines.push(say(k, "記録がなくても大丈夫。ここで待ってる", "。"));
+  if (ok) lines.push(say(k, `チェック表の○は ${ok}こ。できたこと、ちゃんと見てた`, "。"));
+  lines.push(`来月のちいさなヒント：${c.chui}`);
+  if (mo === 12) lines.push(say(k, "今年もおつかれさま", "。"));
+  lines.push(LETTER[k][1]);
+  let ps = b2 ? `<p>P.S. ${esc(CH[b2.kind].name)}より：${esc(say(b2.kind, "ぼくからも、ありがとう"))}</p>` : "";
+  return `<div class="letter"><p class="muted" style="margin:0">${y}年${mo}月のおてがみ</p><p><b>${esc(who)}</b></p>${lines.map(l => `<p>${esc(l)}</p>`).join("")}${ps}<p style="text-align:right">${c.name}より</p><div style="text-align:center">${drawB(k, 90)}${b2 ? drawB(b2.kind, 90) : ""}</div></div>`;
+}
+function openLetter(m){
+  const av = lettersAvail(); let pre = "";
+  if (!av.length) { av.push(ym(today())); pre = `<p class="note" style="margin:0 0 10px">お手紙は毎月25日から届きます。今月の分を、とちゅうまで少しだけ先に見せるね。</p>`; }
+  m = m || av[0];
+  $("#letterBox").innerHTML = pre + (av.length > 1 ? `<select id="letterSel" style="margin-bottom:10px">${av.map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${Number(x.slice(0, 4))}年${Number(x.slice(5))}月のおてがみ</option>`).join("")}</select>` : "") + letterHTML(m);
+  const s = $("#letterSel"); if (s) s.onchange = () => openLetter(s.value);
+  if (!$("#letterDlg").open) $("#letterDlg").showModal();
+}
+// ---------- 結果カード（画像にして保存） ----------
+function svgURL(k){ return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">${OB[CH[k].art]()}</svg>`); }
+function wrapText(x, text, px, py, maxW, lh){ let line = ""; for (const ch of text) { if (x.measureText(line + ch).width > maxW && line) { x.fillText(line, px, py); py += lh; line = ch; } else line += ch; } if (line) { x.fillText(line, px, py); py += lh; } return py; }
+function rr(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function makeCard(k){
+  const c = CH[k], W = 720;
+  const F = (wt, px) => `${wt} ${px}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif`;
+  const SECS = [["性格", c.seikaku], ["お金の使い方の強み", c.tsuyomi], ["気をつけたいこと", c.chui], ["相性のいいボッチ", CH[AISHO[k]].name], ["デコボココンビ", CH[DEKO[k]].name]];
+  const lines = (ctx, t, maxW) => { let n = 1, line = ""; for (const ch of t) { if (ctx.measureText(line + ch).width > maxW && line) { n++; line = ch; } else line += ch; } return n; };
+  const mx = document.createElement("canvas").getContext("2d"); mx.font = F("normal", 26);
+  let need = 600; SECS.forEach(([, t]) => need += 34 + lines(mx, t, 560) * 36 + 10);
+  const H = need + 150, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const img = new Image();
+  img.onload = () => { try {
+    x.fillStyle = "#e6f2fd"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#ffffff"; rr(x, 36, 36, W - 72, H - 72, 28); x.fill();
+    x.textAlign = "center"; x.fillStyle = "#2f86d6"; x.font = F("bold", 30); x.fillText("ボッチ診断の結果", W / 2, 96);
+    x.drawImage(img, W / 2 - 140, 112, 280, 280);
+    x.fillStyle = "#2c2824"; x.font = F("bold", 54); x.fillText(c.name, W / 2, 452);
+    x.fillStyle = "#7a7268"; x.font = F("normal", 25); wrapText(x, "「" + c.kuchi + "」", W / 2, 496, 580, 34);
+    x.textAlign = "left"; let y = 560;
+    SECS.forEach(([h, t]) => {
+      x.fillStyle = "#1f9e94"; x.font = F("bold", 22); x.fillText(h, 80, y); y += 34;
+      x.fillStyle = "#2c2824"; x.font = F("normal", 26); y = wrapText(x, t, 80, y, 560, 36) + 10;
+    });
+    x.textAlign = "center"; x.fillStyle = "#7a7268"; x.font = F("normal", 20); x.fillText("診断は遊びです。お金の決め方は、自分の暮らしに合わせてね。", W / 2, H - 92);
+    x.fillStyle = "#2f86d6"; x.font = F("bold", 24); x.fillText("家計ぼっち", W / 2, H - 56);
+    showCard(cv.toDataURL("image/png"), k);
+  } catch (e) { showCard(null, k); } };
+  img.onerror = () => showCard(null, k);
+  img.src = svgURL(k);
+}
+function showCard(url, k){
+  $("#cardBox").innerHTML = url ? `<img src="${url}" alt="${CH[k].name}の結果カード" style="width:100%;max-width:360px;display:block;margin:0 auto;border-radius:12px;border:1px solid var(--line)">` : `<div style="text-align:center">${drawB(k, 160)}<p class="bname">${CH[k].name}</p></div><p class="muted">この画面では画像を作れませんでした。スクリーンショットで保存してね。</p>`;
+  $("#cardDl").hidden = !url; $("#cardDl").onclick = () => { const a = document.createElement("a"); a.href = url; a.download = `ボッチ診断_${CH[k].name}.png`; document.body.appendChild(a); a.click(); a.remove(); };
+  $("#cardDlg").showModal();
+}
+// ---------- クリック ----------
+document.addEventListener("click", e => {
+  const q = e.target.closest("[data-quiz]");
+  if (q) { const v = q.dataset.quiz;
+    if (v === "start" || v === "zukan") qslot = 1;
+    if (v === "start2") qslot = 2;
+    if (v === "start" || v === "again" || v === "start2") quiz = { mode: "q", step: 0, pts: {} };
+    else if (v === "zukan") quiz = { mode: "zukan" };
+    else { quiz = null; qslot = 1; }
+    renderBocchi(); (isApp() ? $("#appBox") : $("#bocchiCard")).scrollIntoView({ block: "nearest" }); return; }
+  const an = e.target.closest("[data-ans]");
+  if (an && quiz) { QS[quiz.step][1][Number(an.dataset.ans)][1].forEach(k => quiz.pts[k] = (quiz.pts[k] || 0) + 1); quiz.step++;
+    if (quiz.step >= QS.length) { const mx = Math.max(...Object.values(quiz.pts)); const tied = Object.keys(quiz.pts).filter(k => quiz.pts[k] === mx); quiz = tied.length > 1 ? { mode: "tie", tied } : { mode: "see", k: tied[0] }; }
+    renderBocchi(); return; }
+  const see = e.target.closest("[data-see]");
+  if (see) { quiz = { mode: "see", k: see.dataset.see }; renderBocchi(); return; }
+  const cardB = e.target.closest("[data-cardimg]");
+  if (cardB) { makeCard(cardB.dataset.cardimg); return; }
+  const st = e.target.closest("[data-start]");
+  if (st) { const k = st.dataset.start, slotKey = qslot === 2 ? "bocchi2" : "bocchi", old = SM()[slotKey];
+    const go2 = () => { SM().zukan = SM().zukan || []; if (old && !SM().zukan.includes(old.kind)) SM().zukan.push(old.kind); SM()[slotKey] = { kind: k, since: ym(today()) }; quiz = null; qslot = 1; save(); renderSimple(); toast(CH[k].name + (slotKey === "bocchi2" ? " がふたりめになりました" : " と始めます")); };
+    if (old && old.kind !== k) ask(`${CH[k].name} に変えますか？（${CH[old.kind].name} は図鑑で待っています。記録はそのまま残ります）`, go2); else go2();
+    return; }
+  if (e.target.closest("#tToggle")) { SM().showTitle = SM().showTitle === false; save(); renderBocchi(); return; }
+  if (e.target.closest("#letterBtn")) { openLetter(); return; }
+  if (e.target.closest("#singleBtn")) { const b2 = SM().bocchi2; ask(`ひとりの家計簿にもどしますか？（${CH[b2.kind].name} は図鑑で待っています。ふたりめの資産の記録は残ります）`, () => { SM().zukan = SM().zukan || []; if (!SM().zukan.includes(b2.kind)) SM().zukan.push(b2.kind); delete SM().bocchi2; save(); renderSimple(); }); return; }
+  if (e.target.closest("#pnSave")) { SM().pnames = [$("#pn1").value.trim() || "ひとりめ", $("#pn2").value.trim() || "ふたりめ"]; save(); renderSimple(); toast("呼び名を保存しました"); return; }
+});
+// 記録した日（シンプルモードで数字を入れた日・チェックした日）
+document.addEventListener("input", e => { if (e.target.dataset && (e.target.dataset.sm || e.target.dataset.card)) logDay(); }, true);
+document.addEventListener("click", e => { if (e.target.closest("[data-ck]")) logDay(); }, true);
+// 時間帯が変わったら絵を描き直す（開きっぱなしのとき）
+let lastLook = period() + (season() || {}).id; setInterval(() => { const now = period() + (season() || {}).id; if (now !== lastLook) { lastLook = now; if (!quiz) renderBocchi(); } }, 60000);
+
+// ---------- 触ったときの動き ----------
+const TAP_SIG = { kitsune:"spin", obake:"fade", pengin:"waddle", robo:"flash", neko:"turn", kino:"shy", kumo:"puff", moji:"write", kuma:"stomp", uchu:"warp" };
+const WILD = { kuma: true, uchu: true };
+const TAP_TIME = { spin:700, fade:1000, waddle:800, flash:800, turn:900, shy:800, puff:700, write:900, stomp:1100, warp:1200, hop:600, bighop:900, fastspin:900, shake:600 };
+const TAP_LINES = {
+  kitsune:["くすぐったいコン！","な、なにするコン！","…もう一回なら、いいコン。","しっぽは大事にしてほしいコン。","ふん、なでられるのも悪くないコン。"],
+  obake:["わあ、さわれたヒュ〜！","見えてるんだね、うれしいヒュ〜！","ひゃっ、びっくりしたヒュ〜。","もっとかまってヒュ〜。","いま、すけてなかったヒュ〜？"],
+  pengin:["ぺんぺん、何か用ペン？","よちよち、おどるペン。","くすぐったいけど、マイペースだペン。","つつかれるのは、きらいじゃないペン。","おっとっと、ころぶペン。"],
+  robo:["タッチを検知しまシタ。ピピッ","くすぐったい、という感覚を学習中デス。ピピッ","アンテナ、ピカーン。ピピッ","もう一度タッチしてくだサイ。ピピッ","うれしい信号が出ていマス。ピピッ"],
+  neko:["さわるニャ。…別にいやじゃないニャ。","ぷいっ。ニャ。","…もうちょっとだけなら、いいニャ。","しっぽはだめニャ！","ゴロゴロなんて言ってないニャ。"],
+  kino:["ひゃ…てれるキノキノ。","そっと、さわってねキノキノ。","えへへ…キノキノ。","かさがゆれちゃうキノキノ。","びっくりしたけど、うれしいキノキノ。"],
+  kumo:["ふわっ、くすぐったいくも〜ん。","ふくらんじゃうくも〜ん。","さわっても雨はふらないくも〜ん。","もっとふわふわするくも〜ん？","風が来たかと思ったくも〜ん。"],
+  moji:["わっ……くるっと書くモジ。","丸、書けたモジ……！","くすぐったいモジ……。","あの……もう一回、いいモジ？","墨がはねちゃうモジ。"],
+  kuma:["ガオー！クマクマ！","おなかすいたぞー！クマクマ！","どすーん！クマクマ！","まだまだ暴れるクマクマ！","はちみつ持ってきたかクマクマ！？"],
+  uchu:["びゅーん！ゆにば〜す！","つかまえてみろゆにば〜す！","ワープ！ゆにば〜す！","宇宙最速の回転ゆにば〜す！","地球人、もっと押してゆにば〜す！"]
+};
+let tapLog = [];
+function fxText(room, x, y, s, opt){
+  opt = opt || {}; const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", opt.size || 20);
+  if (opt.bold) t.setAttribute("font-weight", "900");
+  t.textContent = s; t.classList.add("fx"); t.style.fill = opt.color || "initial";
+  t.style.setProperty("--dx", (opt.dx || 0) + "px"); t.style.setProperty("--dy", (opt.dy || -30) + "px");
+  room.appendChild(t); setTimeout(() => t.remove(), 1100);
+}
+function burst(room, x, y, items, r){ r = r || 50; items.forEach((e, i) => { const a = i / items.length * Math.PI * 2 - Math.PI / 2; fxText(room, x, y, e, { dx: Math.cos(a) * r, dy: Math.sin(a) * r * 0.8 - 16, size: 18 }); }); }
+function inkCircle(room, x, y){
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 16); c.setAttribute("fill", "none"); c.setAttribute("stroke", "#222"); c.setAttribute("stroke-width", 4); c.setAttribute("stroke-linecap", "round");
+  c.classList.add("ink"); room.appendChild(c); setTimeout(() => c.remove(), 1400);
+}
+function tapBocchi(g){
+  const k = g.dataset.tap, room = g.closest("svg.room"); if (!room) return;
+  const cx = Number(g.dataset.cx), cy = Number(g.dataset.cy), w = Number(g.dataset.w) || 160;
+  const now = Date.now(); tapLog = tapLog.filter(t => now - t < 3000); tapLog.push(now);
+  const crazy = tapLog.length >= 8;
+  let move = crazy ? (WILD[k] ? "fastspin" : "spin") : Math.random() < 0.6 ? TAP_SIG[k] : (WILD[k] ? ["bighop", "fastspin", "shake"] : ["hop", "shake", "spin"])[Math.floor(Math.random() * 3)];
+  [...g.classList].filter(c => c.startsWith("t-")).forEach(c => g.classList.remove(c)); void g.getBoundingClientRect(); g.classList.add("t-" + move);
+  clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove("t-" + move), TAP_TIME[move] || 800);
+  // 効果
+  const s = w / 160;
+  if (crazy) { burst(room, cx, cy, ["🎉", "💖", "✨", "⭐", "🎈", "✨"], 60 * s); tapLog = []; }
+  else if (move === "stomp" || move === "bighop") { fxText(room, cx, cy - 50 * s, "ガオー！", { size: 26 * s, bold: true, color: "#d0392b", dy: -24 }); setTimeout(() => { room.classList.remove("rshake"); void room.getBoundingClientRect(); room.classList.add("rshake"); fxText(room, cx, cy + 70 * s, "💥", { size: 22 * s, dy: -6 }); }, move === "stomp" ? 600 : 620); }
+  else if (move === "warp" || move === "fastspin") burst(room, cx, cy, ["⭐", "✨", "🌟", "💫", "⭐"], 64 * s);
+  else if (move === "write") setTimeout(() => inkCircle(room, cx + 52 * s, cy + 46 * s), 200);
+  else if (move === "flash") fxText(room, cx, cy - 56 * s, "ピピッ", { size: 18 * s, bold: true, color: "#2a9d8f" });
+  else if (move === "fade") fxText(room, cx + 40 * s, cy - 40 * s, "ひゅ〜", { size: 15 * s, color: "#8f84b8" });
+  else if (move === "turn") fxText(room, cx + 46 * s, cy - 40 * s, "ぷいっ", { size: 15 * s, bold: true, color: "#555" });
+  else burst(room, cx, cy - 20 * s, ["💕", "✨", "💕"], 44 * s);
+  if (WILD[k] && move !== "stomp" && move !== "bighop") { setTimeout(() => { room.classList.remove("rshake"); void room.getBoundingClientRect(); room.classList.add("rshake"); }, 300); }
+  // ひとこと
+  const bm = (g.closest("section") || document).querySelector(`[data-bm="${k}"]`);
+  if (bm) { if (bm._orig == null) bm._orig = bm.innerHTML; const L = TAP_LINES[k]; const line = crazy ? say(k, "もう、くすぐったすぎる") : L[Math.floor(Math.random() * L.length)];
+    bm.innerHTML = (bm.dataset.pre || "") + esc(line); bm.classList.remove("pop"); void bm.offsetWidth; bm.classList.add("pop");
+    clearTimeout(bm._t); bm._t = setTimeout(() => { if (bm.isConnected) { bm.innerHTML = bm._orig; bm._orig = null; bm.classList.remove("pop"); } }, 3200); }
+  // ブルッ
+  try { if (SM().vibe !== false && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(WILD[k] ? [50, 40, 90] : 25); } catch (_) {}
+}
+document.addEventListener("click", e => { const g = e.target.closest("[data-tap]"); if (g) tapBocchi(g); });
+
+// ---------- 新しい画面（下に5つのボタン） ----------
+const isApp = () => db.mode === "app";
+let appPage = "aHome", recStep = 0, ckGroup = "mamoru", ckMore = {};
+const REC_STEPS = [
+  { key: "income", q: "今月の手取り収入は？", hint: "お給料などで、口座に入った金額" },
+  { key: "wallet", q: "月の初めに、財布に入れた現金は？", hint: "1か月分の現金を先に入れて、その中でやりくりします" },
+  { key: "left", q: "月末に、財布に残った現金は？", hint: "月末になったら入れればOK" },
+  { key: "cards", q: "クレジットカードの請求額は？", hint: "カードごとに入れます" },
+  { key: "invest", q: "今月の積立額は？", hint: "積み立てていなければ 0 でOK" },
+  { key: "assets", q: "今の資産の合計は？", hint: "貯金＋投資。わかる範囲でOK（称号がつきます）" }
+];
+function monthBar(){ const [y, mo] = cur.split("-"); return `<div class="a-month"><button class="a-mv" data-amv="-1" aria-label="前の月">◀</button><b>${y}年${Number(mo)}月</b><button class="a-mv" data-amv="1" aria-label="次の月">▶</button></div>`; }
+function appGo(p){
+  appPage = p;
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("on", s.id === p));
+  document.querySelectorAll("#bnav button").forEach(b => b.classList.toggle("on", b.dataset.ap === p));
+  if (p === "aRec") recStep = recStep >= REC_STEPS.length ? 0 : recStep;
+  if (p === "aBocchi" && quiz == null) renderBocchi();
+  appRender(true); window.scrollTo(0, 0);
+}
+function appRender(force){
+  if (!isApp()) return;
+  if (appPage === "aHome") renderAHome();
+  else if (appPage === "aRec" && force) renderARec();
+  else if (appPage === "aCheck") renderACheck();
+  else if (appPage === "aBocchi" && quiz == null) renderAppB();
+}
+function homeRoom(){
+  const b = SM().bocchi, b2 = SM().bocchi2, k = b.kind, di = dayIndex(), { p, se, opt } = lookNow();
+  let visitor = null;
+  if (!b2 && p !== "late" && di % 5 === 2) { const met = (SM().zukan || []).filter(x => x !== k), pool = met.length ? met : Object.keys(CH).filter(x => x !== k); visitor = pool[(di / 5 | 0) % pool.length]; }
+  const main = b2 ? placeB(k, 18, 52, 140, opt) + placeB(b2.kind, 162, 52, 140, opt) : placeB(k, 80, 38, 160, opt) + (visitor ? placeB(visitor, 236, 112, 80, { hat: opt.hat, eyes: opt.eyes }) : "");
+  return { svg: roomSVG(main, { period: p, days: recDays(), season: se, kinds: b2 ? [k, b2.kind] : [k] }), visitor, p, se };
+}
+function renderAHome(){
+  const el = $("#aHomeBox"), b = SM().bocchi;
+  if (!b) { el.innerHTML = `<div class="a-card" style="text-align:center">${drawB("moji", 150)}<p class="a-title">いっしょに家計をつける<br>「ぼっち」を決めよう</p><button class="btn big wide" data-goquiz="1">ボッチ診断をはじめる</button></div>`; return; }
+  const k = b.kind, b2 = SM().bocchi2, d = sMonth(cur, false), noRec = !hasRec(SM().months[cur]), di = dayIndex();
+  const { svg, visitor, p, se } = homeRoom();
+  const line = (kk, off) => noRec ? say(kk, "今月の記録、ひとつ入れてみよう") : LINES[kk][(di + off) % LINES[kk].length];
+  let bub = b2 ? `<div class="bmsg a-bub" data-bm="${k}" data-pre="&lt;b&gt;${CH[k].name}&lt;/b&gt;："><b>${CH[k].name}</b>：${esc(line(k, 0))}</div><div class="bmsg a-bub" data-bm="${b2.kind}" data-pre="&lt;b&gt;${CH[b2.kind].name}&lt;/b&gt;："><b>${CH[b2.kind].name}</b>：${esc(line(b2.kind, 7))}</div>`
+    : `<div class="bmsg a-bub" data-bm="${k}">${esc(k === "moji" && noRec ? "待ってたモジ……話しかけてもいいモジ？" : line(k, 0))}</div>`;
+  if (visitor) bub += `<div class="bmsg a-bub visitor" data-bm="${visitor}" data-pre="&lt;b&gt;${CH[visitor].name}&lt;/b&gt;が遊びに来た："><b>${CH[visitor].name}</b>が遊びに来た：${esc(say(visitor, "遊びに来た"))}</div>`;
+  const extra = se ? say(k, se.line) : PERIOD_LINE[p] ? say(k, PERIOD_LINE[p]) : "";
+  const cu = cashUsed(d), ct = cardTotal(d), exp = (cu || 0) + ct, inc = d.income || 0, left = inc - exp - (d.invest || 0);
+  const now = ym(today()), letter = new Date().getDate() >= 25 && cur === now;
+  el.innerHTML = `<div class="a-room">${svg}</div>${bub}${extra ? `<div class="a-small">${se ? "🎉" : p === "morning" ? "☀️" : p === "evening" ? "🌇" : "🌙"} ${esc(extra)}</div>` : ""}
+   ${letter ? `<button class="a-banner" data-act="letter">📮 お手紙が届いています</button>` : ""}
+   <div class="a-card">${monthBar()}<div class="a-lbl">今月残ったお金</div><div class="a-num ${left >= 0 ? "pos" : "neg"}">${inc ? yen(left) : "—"}</div>
+   <div class="a-sub">${inc ? `収入 ${yen(inc)}　使った ${yen(exp)}　積立 ${yen(d.invest || 0)}` : "収入を入れると出ます"}</div></div>
+   <button class="btn big wide" data-ap="aRec">${noRec ? "今月の記録をつける" : "記録をなおす・足す"}</button>`;
+}
+function renderARec(){
+  const el = $("#aRecBox"), d = sMonth(cur, false), n = REC_STEPS.length;
+  const dots = `<div class="a-dots">${REC_STEPS.map((_, i) => `<i class="${i < recStep ? "done" : i === recStep ? "now" : ""}"></i>`).join("")}</div>`;
+  if (recStep >= n) {
+    const k = SM().bocchi && SM().bocchi.kind, cu = cashUsed(d), ct = cardTotal(d), exp = (cu || 0) + ct, inc = d.income || 0, left = inc - exp - (d.invest || 0);
+    el.innerHTML = `${monthBar()}<div class="a-card" style="text-align:center">${k ? drawB(k, 120) : ""}<p class="a-title">${k ? esc(say(k, "記録できた！えらい")) : "記録できました！"}</p>
+      <div class="a-list"><div><span>収入</span><b>${yen(inc)}</b></div><div><span>使ったお金</span><b>${yen(exp)}</b></div><div><span>積み立て</span><b>${yen(d.invest || 0)}</b></div><div><span>残ったお金</span><b class="${left >= 0 ? "pos" : "neg"}">${yen(left)}</b></div></div></div>
+      <button class="btn big wide" data-ap="aHome">ホームへ</button><button class="btn sub big wide" data-rs="reset">最初から見なおす</button>`;
+    return;
+  }
+  const st = REC_STEPS[recStep];
+  let body;
+  if (st.key === "cards") {
+    body = (SM().cards.length ? SM().cards.map(c => `<div class="a-cardrow"><span>💳 ${esc(c.name)}</span><input class="a-in" type="number" min="0" inputmode="numeric" data-card="${c.id}" value="${d.cards[c.id] ?? ""}" placeholder="0"></div>`).join("") : `<div class="a-small">カードを持っていなければ「次へ」でOK</div>`)
+      + `<div class="a-cardrow"><input class="a-in" id="aCardName" maxlength="16" placeholder="カードの名前（例：カードA）" style="font-size:17px"><button class="btn sub" data-act="addcard">＋足す</button></div>`
+      + `<div class="a-sub" style="text-align:right">合計 <b>${yen(cardTotal(d))}</b></div>`;
+  } else {
+    body = `<input class="a-in a-big" type="number" min="0" inputmode="numeric" data-sm="${st.key}" value="${d[st.key] ?? ""}" placeholder="0"><div class="a-yen">円</div>`;
+    if (st.key === "assets" && SM().bocchi2) body += `<div class="a-lbl" style="margin-top:14px">${esc(pnames()[1])}の資産の合計</div><input class="a-in a-big" type="number" min="0" inputmode="numeric" data-sm="assets2" value="${d.assets2 ?? ""}" placeholder="0"><div class="a-yen">円</div>`;
+  }
+  el.innerHTML = `${monthBar()}${dots}<div class="a-card"><p class="a-title">${st.q}</p>${body}<div class="a-small">${st.hint}</div></div>
+    <div class="a-row"><button class="btn sub big" data-rs="-1" ${recStep ? "" : "disabled"}>もどる</button><button class="btn big" data-rs="1">${recStep === n - 1 ? "おわり" : "次へ"}</button></div>`;
+  const f = el.querySelector("input[data-sm]"); if (f && matchMedia("(min-width:821px)").matches) f.focus();
+}
+function renderACheck(){
+  const el = $("#aCheckBox"), d = sMonth(cur, false), its = SM().checks.filter(c => c.g === ckGroup);
+  const ok = its.filter(c => d.checks[c.id] === true).length, more = !!ckMore[ckGroup], show = more ? its : its.slice(0, 5);
+  const tab = CK_GROUPS.map(([g, l]) => { const a = SM().checks.filter(c => c.g === g), o = a.filter(c => d.checks[c.id] === true).length; return `<button class="${g === ckGroup ? "on" : ""}" data-ckg="${g}">${l}<small>${o}/${a.length}</small></button>`; }).join("");
+  el.innerHTML = `${monthBar()}<div class="a-seg">${tab}</div><div class="a-small" style="margin:6px 2px 10px">押すと ○ → × → 空 に変わります</div>
+    <div class="a-card a-cklist">${show.map(c => { const v = d.checks[c.id]; return `<div class="a-ck"><span>${esc(c.name)}</span>${more ? `<button class="a-del" data-ckdel="${c.id}" aria-label="消す">🗑</button>` : ""}<button class="ckb a-ckb ${v === true ? "o" : v === false ? "x" : ""}" data-ck="${c.id}" aria-label="${esc(c.name)}">${v === true ? "○" : v === false ? "×" : ""}</button></div>`; }).join("")}
+    ${its.length > 5 ? `<button class="a-more" data-ckmore="1">${more ? "閉じる" : `もっと見る（あと${its.length - 5}こ）`}</button>` : ""}
+    ${more ? `<div class="a-cardrow" style="margin-top:10px"><input class="a-in" id="aCkName" maxlength="24" placeholder="項目を足す" style="font-size:17px"><button class="btn sub" data-act="addck">＋足す</button></div>` : ""}</div>
+    <div class="a-sub" style="text-align:center">${CK_GROUPS.find(x => x[0] === ckGroup)[1]}　○ ${ok} / ${its.length}</div>`;
+}
+function renderAppB(){
+  const el = $("#appBox"), b = SM().bocchi, b2 = SM().bocchi2;
+  if (!b) { el.innerHTML = `<div class="a-card" style="text-align:center">${drawB("moji", 140)}<p class="a-title">ぼっちを決めよう</p><button class="btn big wide" data-quiz="start">ボッチ診断をはじめる</button><button class="btn sub big wide" data-quiz="zukan">図鑑から選ぶ</button></div>`; return; }
+  const k = b.kind, showT = SM().showTitle !== false, days = recDays(), nextItem = ITEM_STEPS.find(x => x > days);
+  const tl = f => { const v = latestAssets(f), t = v != null ? bestTitle(v) : null; return t ? `${t[2]} ${t[1]}` : "まだ"; };
+  el.innerHTML = `<div class="a-card" style="text-align:center"><div>${drawB(k, 110)}${b2 ? drawB(b2.kind, 110) : ""}</div>
+     <p class="a-title" style="margin:4px 0">${CH[k].name}${b2 ? "　＆　" + CH[b2.kind].name : ""}</p>
+     ${showT ? `<div class="a-sub">称号：${b2 ? `${esc(pnames()[0])} ${tl("assets")}／${esc(pnames()[1])} ${tl("assets2")}` : tl("assets")}</div>` : ""}
+     <div class="a-sub">記録した日 ${days}日${nextItem ? `（あと${nextItem - days}日で部屋に小物）` : ""}</div></div>
+   <div class="a-grid">
+     <button data-act="letter">📮<b>お手紙</b></button>
+     <button data-quiz="zukan">📖<b>図鑑</b></button>
+     <button data-quiz="start">🔮<b>診断をもう一度</b></button>
+     <button data-cardimg="${k}">🖼️<b>結果カード</b></button>
+     <button data-act="title">🏅<b>${showT ? "称号をかくす" : "称号を出す"}</b></button>
+     ${b2 ? `<button data-act="single">👤<b>ひとりにもどす</b></button>` : `<button data-quiz="start2">👫<b>ふたりで使う</b></button>`}
+   </div>
+   ${b2 ? `<details class="a-card"><summary>ふたりの呼び名を変える</summary><div class="a-cardrow" style="margin-top:8px"><input class="a-in" id="pn1" maxlength="10" value="${esc(pnames()[0])}" style="font-size:17px"><input class="a-in" id="pn2" maxlength="10" value="${esc(pnames()[1])}" style="font-size:17px"></div><button class="btn sub" id="pnSave" style="margin-top:8px">保存</button></details>` : ""}`;
+}
+document.addEventListener("click", e => {
+  if (!isApp()) return;
+  const ap = e.target.closest("[data-ap]"); if (ap) { appGo(ap.dataset.ap); return; }
+  const mv = e.target.closest("[data-amv]"); if (mv) { cur = shift(cur, Number(mv.dataset.amv)); render(); appRender(true); return; }
+  const rs = e.target.closest("[data-rs]"); if (rs) { const v = rs.dataset.rs; recStep = v === "reset" ? 0 : Math.max(0, recStep + Number(v)); renderARec(); window.scrollTo(0, 0); return; }
+  const g = e.target.closest("[data-ckg]"); if (g) { ckGroup = g.dataset.ckg; renderACheck(); return; }
+  if (e.target.closest("[data-ckmore]")) { ckMore[ckGroup] = !ckMore[ckGroup]; renderACheck(); return; }
+  if (e.target.closest("[data-ck]")) { renderACheck(); return; }
+  if (e.target.closest("[data-goquiz]")) { quiz = { mode: "q", step: 0, pts: {} }; qslot = 1; appGo("aBocchi"); renderBocchi(); return; }
+  const act = e.target.closest("[data-act]"); if (!act) return;
+  const a = act.dataset.act;
+  if (a === "letter") openLetter();
+  else if (a === "title") { SM().showTitle = SM().showTitle === false; save(); renderAppB(); }
+  else if (a === "single") { const b2 = SM().bocchi2; ask(`ひとりの家計簿にもどしますか？（${CH[b2.kind].name} は図鑑で待っています）`, () => { SM().zukan = SM().zukan || []; if (!SM().zukan.includes(b2.kind)) SM().zukan.push(b2.kind); delete SM().bocchi2; save(); renderSimple(); }); }
+  else if (a === "addcard") { const n = $("#aCardName").value.trim(); if (!n) { toast("カードの名前を入れてください"); return; } SM().cards.push({ id: uid(), name: n }); save(); renderARec(); }
+  else if (a === "addck") { const n = $("#aCkName").value.trim(); if (!n) { toast("項目の名前を入れてください"); return; } SM().checks.push({ id: uid(), g: ckGroup, name: n }); save(); renderACheck(); }
+});
+// 項目を消したあとも描き直す（確認ダイアログのあと）
+$("#askYes").addEventListener("click", () => setTimeout(() => appRender(false), 0));
+function setMode(m){ db.mode = m; if (m === "app") appPage = "aHome"; save(); applyMode(); }
+function startMode(){
+  applyMode();
+}
+
+// ---------- シンプルモード ----------
+const SM = () => db.simple;
+function sMonth(m, make){ const ms = SM().months; if (!ms[m] && make) ms[m] = { cards: {}, checks: {} }; return ms[m] || { cards: {}, checks: {} }; }
+const numOr = v => (v === "" || v === undefined || v === null) ? null : Number(v);
+function cashUsed(d){ if (d.wallet == null) return null; return d.left == null ? d.wallet : Math.max(0, d.wallet - d.left); }
+function cardTotal(d){ return SM().cards.reduce((t, c) => t + (Number(d.cards[c.id]) || 0), 0); }
+function renderSimple(){
+  renderBocchi();
+  const [y, mo] = cur.split("-"); $("#sLabel").textContent = `${y}年${Number(mo)}月`;
+  const d = sMonth(cur, false);
+  document.querySelectorAll("[data-sm]").forEach(el => { if (document.activeElement !== el) el.value = d[el.dataset.sm] ?? ""; });
+  // カード
+  $("#sCards").innerHTML = SM().cards.length ? SM().cards.map(c => `<div class="cards-row"><span>💳 ${esc(c.name)}</span><input type="number" min="0" inputmode="numeric" data-card="${c.id}" value="${d.cards[c.id] ?? ""}" placeholder="0"><button class="btn sub small" data-carddel="${c.id}" aria-label="カードを消す">×</button></div>`).join("") : `<div class="empty">持っているカードを下から足してください</div>`;
+  const cu = cashUsed(d), ct = cardTotal(d), exp = (cu || 0) + ct, inc = d.income || 0;
+  $("#sCardTotal").textContent = yen(ct);
+  $("#sInc").textContent = yen(inc); $("#sExp").textContent = yen(exp);
+  $("#sExpNote").textContent = `現金 ${yen(cu || 0)}　クレカ ${yen(ct)}`;
+  const left = inc - exp - (d.invest || 0);
+  $("#sLeft").textContent = yen(left); $("#sLeft").className = "big " + (left >= 0 ? "pos" : "neg");
+  $("#sLeftNote").textContent = inc ? (left >= 0 ? "黒字です（積み立てを引いたあと）" : "赤字です（積み立てを引いたあと）") : "収入を入れると出ます";
+  $("#sCashNote").textContent = d.wallet == null ? "1か月分の現金を先に財布に入れて、その中でやりくりします。" : d.left == null ? `月末に残った額を入れると、使った額が出ます（それまでは${yen(d.wallet)}を全部使った計算）。` : `現金で使った額：${yen(cu)}`;
+  // 積み立て
+  const months = Object.keys(SM().months).filter(m => m <= cur).sort();
+  const totalInv = months.reduce((t, m) => t + (SM().months[m].invest || 0), 0);
+  let streak = 0; for (let m = cur; (SM().months[m] || {}).invest > 0; m = shift(m, -1)) streak++;
+  $("#sInvBig").textContent = yen(d.invest || 0);
+  $("#sInvNote").textContent = totalInv ? `これまでの合計 ${man(totalInv)}` : "";
+  $("#sStreak").textContent = streak ? `🔥 ${streak}か月連続で積み立て中！` : (d.invest ? "" : "今月の積立額を入れてみましょう");
+  $("#sInvTotal").textContent = totalInv ? `これまでに積み立てたお金：${yen(totalInv)}` : "";
+  const per = d.invest || 0;
+  $("#sInvSim").innerHTML = per ? RATES.map(r => `<tr><td>年${(r * 100).toFixed(r === 0.105 ? 1 : 0)}%</td><td class="num ${r === 0.105 ? "hl" : ""}">約${man(fv(per, 10, r))}</td></tr>`).join("") + `<tr><td class="muted">入れたお金だけ</td><td class="num muted">${man(per * 120)}</td></tr>` : `<tr><td colspan="2" class="muted">積立額を入れると、10年後の目安が出ます</td></tr>`;
+  const last = Array.from({ length: 12 }, (_, i) => shift(cur, i - 11)), vals = last.map(m => (SM().months[m] || {}).invest || 0), vmax = Math.max(1, ...vals);
+  const W = 460, H = 110, bw = 26;
+  let g = `<svg viewBox="0 -18 ${W} ${H + 44}" width="100%" role="img" aria-label="毎月の積立額">`;
+  last.forEach((m, i) => { const h = vals[i] / vmax * H, x = 8 + i * (W - 16) / 12 + 4; g += `<rect x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="4" fill="${m === cur ? "var(--accent)" : "var(--gold)"}"><title>${m} ${yen(vals[i])}</title></rect><text x="${x + bw / 2}" y="${H + 18}" text-anchor="middle" style="font-size:12px">${Number(m.slice(5))}月</text>`; });
+  $("#sInvChart").innerHTML = g + "</svg>";
+  // チェック表
+  const cols = [cur, shift(cur, -1), shift(cur, -2), shift(cur, -3), shift(cur, -4), shift(cur, -5)];
+  $("#sCkHead").innerHTML = `<tr><th style="text-align:left">項目</th>${cols.map((m, i) => `<th class="${i >= 3 ? "old" : ""}">${i ? Number(m.slice(5)) + "月" : "今月"}</th>`).join("")}<th></th></tr>`;
+  const mark = v => v === true ? '<span class="o">○</span>' : v === false ? '<span class="x">×</span>' : "・";
+  let body = "", score = [];
+  CK_GROUPS.forEach(([g, label]) => {
+    const its = SM().checks.filter(c => c.g === g);
+    const ok = its.filter(c => d.checks[c.id] === true).length;
+    score.push(`<span>${label} ${ok}/${its.length}</span>`);
+    body += `<tr class="grp"><td colspan="${cols.length + 2}">${label}　${ok}/${its.length}</td></tr>`;
+    body += its.map(c => `<tr><td class="nm">${esc(c.name)}</td>${cols.map((m, i) => { const v = sMonth(m, false).checks[c.id]; return i ? `<td class="past ${i >= 3 ? "old" : ""}">${mark(v)}</td>` : `<td><button class="ckb ${v === true ? "o" : v === false ? "x" : ""}" data-ck="${c.id}" aria-label="${esc(c.name)}">${v === true ? "○" : v === false ? "×" : ""}</button></td>`; }).join("")}<td><button class="btn sub small" data-ckdel="${c.id}" aria-label="項目を消す" title="項目を消す" style="opacity:.55">🗑</button></td></tr>`).join("");
+  });
+  const all = SM().checks.length, allOk = SM().checks.filter(c => d.checks[c.id] === true).length;
+  $("#sScore").innerHTML = `<span style="background:var(--teal);color:#fff">今月 ○ ${allOk}/${all}</span>` + score.join("");
+  $("#sCkBody").innerHTML = body;
+  appRender(false);
+}
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.sm) { const d = sMonth(cur, true); d[el.dataset.sm] = numOr(el.value); save(); renderSimple(); }
+  else if (el.dataset.card) { const d = sMonth(cur, true); d.cards[el.dataset.card] = numOr(el.value); save(); renderSimple(); }
+});
+document.addEventListener("click", e => {
+  const ck = e.target.closest("[data-ck]");
+  if (ck) { const d = sMonth(cur, true), v = d.checks[ck.dataset.ck]; d.checks[ck.dataset.ck] = v === true ? false : v === false ? undefined : true; if (d.checks[ck.dataset.ck] === undefined) delete d.checks[ck.dataset.ck]; save(); renderSimple(); return; }
+  const cd = e.target.closest("[data-carddel]");
+  if (cd) { ask("このカードを一覧から消しますか？（前の月の金額も合計から外れます）", () => { SM().cards = SM().cards.filter(c => c.id !== cd.dataset.carddel); save(); renderSimple(); }); return; }
+  const kd = e.target.closest("[data-ckdel]");
+  if (kd) ask("この項目を消しますか？", () => { SM().checks = SM().checks.filter(c => c.id !== kd.dataset.ckdel); save(); renderSimple(); });
+});
+$("#sCardAdd").addEventListener("click", () => { const n = $("#sCardName").value.trim(); if (!n) { toast("カードの名前を入れてください"); return; } SM().cards.push({ id: uid(), name: n }); $("#sCardName").value = ""; save(); renderSimple(); });
+$("#sCkAdd").addEventListener("click", () => { const n = $("#sCkName").value.trim(); if (!n) { toast("項目の名前を入れてください"); return; } SM().checks.push({ id: uid(), g: $("#sCkGroup").value, name: n }); $("#sCkName").value = ""; save(); renderSimple(); });
+function sampleSimple(){
+  { const set = new Set(SM().days || []); for (let i = 0; i < 130; i++) { if (i % 7 === 3) continue; const d = new Date(); d.setDate(d.getDate() - i); set.add(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")); } SM().days = [...set].sort(); }
+  const r = (a, b) => Math.round((a + Math.random() * (b - a)) / 100) * 100;
+  if (!SM().cards.length) SM().cards = [{ id: uid(), name: "カードA" }, { id: uid(), name: "カードB" }];
+  const ids = SM().checks.map(c => c.id);
+  for (let k = -11; k <= 0; k++) {
+    const m = shift(ym(today()), k), d = sMonth(m, true);
+    d.assets = 2200000 + (k + 11) * 60000 + (k === -1 ? 50000 : 0);
+    d.income = 300000; d.wallet = 50000; d.left = k === 0 ? null : r(2000, 12000); d.invest = k < -3 ? 20000 : 25000;
+    d.cards[SM().cards[0].id] = r(60000, 90000); if (SM().cards[1]) d.cards[SM().cards[1].id] = r(15000, 30000);
+    ids.forEach((id, i) => { if (/^toushi_/.test(id) && SM().checks.find(c => c.id === id).name === "今月も積み立てた") { d.checks[id] = true; return; } const p = (/^toushi_/.test(id) ? 0.55 : 0.3) + (k + 11) * 0.03; d.checks[id] = Math.random() < p ? true : (Math.random() < 0.5 ? false : undefined); if (d.checks[id] === undefined) delete d.checks[id]; });
+  }
+}
+function applyMode(){
+  const app = isApp();
+  document.body.classList.toggle("app", app);
+  [...$("#modeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.md === db.mode));
+  document.querySelectorAll("[data-md2]").forEach(b => b.classList.toggle("on", b.dataset.md2 === db.mode));
+  document.querySelectorAll("#tabs button[data-mode]").forEach(b => b.hidden = b.dataset.mode !== db.mode);
+  $("#tabs").hidden = app; $("#bnav").hidden = !app;
+  if (app) appGo(appPage); else go(db.mode === "simple" ? "simple" : "input");
+}
+$("#modeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setMode(b.dataset.md); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-md2]"); if (b) { setMode(b.dataset.md2); toast("画面を切りかえました"); } });
+
+// ---------- タブ ----------
+function go(t){ document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === t)); render(); }
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.t); });
+$("#safeBtn").addEventListener("click", () => $("#safeDlg").showModal());
+$("#safeClose").addEventListener("click", () => $("#safeDlg").close());
+
+$("#letterClose").addEventListener("click", () => $("#letterDlg").close());
+$("#cardClose").addEventListener("click", () => $("#cardDlg").close());
+$("#bkMake").addEventListener("click", () => { const t = $("#bkText"); t.value = "KAKEIBOCCHI1:" + JSON.stringify(db); t.focus(); t.select(); toast("控えを作りました。全部コピーしてください"); });
+$("#bkCopy").addEventListener("click", () => { const t = $("#bkText"); if (!t.value) { toast("先に「控えを作る」を押してください"); return; } t.focus(); t.select(); const done = () => toast("コピーしました"); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(done, () => { try { document.execCommand("copy"); done(); } catch(_) { toast("文字を長押しして、全部選んでコピーしてください"); } }); else { try { document.execCommand("copy"); done(); } catch(_) { toast("文字を長押しして、全部選んでコピーしてください"); } } });
+$("#bkRestore").addEventListener("click", () => { let v = $("#bkText").value.trim(); if (v.startsWith("KAKEIBOCCHI1:")) v = v.slice(13); let d; try { d = JSON.parse(v); if (!d || typeof d !== "object" || !d.simple) throw 0; } catch(_) { toast("この文字は控えとして読めません"); return; } ask("いまのデータを、この控えの中身で置き換えますか？", () => { db = Object.assign({ items: [], fixed: [], names: db.names, theme: db.theme, mode: db.mode }, d); fixSimple(); save(); applyMode(); applyTheme(); render(); $("#fbMemo").value = db.memo || ""; toast("控えから戻しました"); }); });
+$("#fbMemo").addEventListener("input", e => { db.memo = e.target.value; save(); });
+function render(){ renderSimple(); renderRecent(); renderMonth(); renderKids(); renderFixed(); renderSim(); }
+load(); $("#fbMemo").value = db.memo || ""; $("#vibeChk").checked = SM().vibe !== false; $("#vibeChk").addEventListener("change", e => { SM().vibe = e.target.checked; save(); }); applyTheme(); $("#fDate").value = today(); fillSelects(); renderNames(); startMode();
+if (!storageOK) toast("このブラウザでは自動保存ができません。保存ファイルを使ってください。");
+</script>
+<!-- ここから公開版だけに入る部分（オフライン対応・ホーム画面に入れる案内）。tools/kakeibo_pwa/build.py が足す。 -->
+<style>
+#pwaBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px rgba(31,45,61,.18);padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:15px}
+#pwaBar[hidden]{display:none}
+#pwaBar .t{flex:1;line-height:1.45}
+#pwaBar button{border:0;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer}
+#pwaBar .go{background:var(--accent);color:#fff}
+#pwaBar .x{background:transparent;color:var(--sub);padding:10px 6px}
+body:not(.app) #pwaBar{bottom:16px}
+#pwaCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#pwaCard a{color:var(--accent)}
+</style>
+<div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
+<script>
+(function(){
+  const VER = "2026.11.29-d0c35db6";
+  const KEY = "kakeibocchi-pwa";
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
+  const bar = document.getElementById("pwaBar"), msg = document.getElementById("pwaMsg"), go = document.getElementById("pwaGo"), x = document.getElementById("pwaX");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let onGo = null;
+  function show(text, label, fn, dismissKey){
+    msg.textContent = text; go.textContent = label; onGo = fn; bar.hidden = false;
+    x.onclick = () => { bar.hidden = true; if (dismissKey) { st[dismissKey] = Date.now(); keep(); } };
+  }
+  go.onclick = () => { bar.hidden = true; if (onGo) onGo(); };
+
+  // オフラインでも開けるように（https か、このパソコンでの確認のときだけ）
+  const okHost = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if ("serviceWorker" in navigator && okHost && window.top === window) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (had) show("新しい版が届きました。", "更新する", () => location.reload());
+    });
+  }
+
+  // ホーム画面に入れる案内（Androidのクローム）
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferred = e; paintCard();
+    const last = st.installNo || 0;
+    if (!standalone && Date.now() - last > 14 * 864e5) setTimeout(() => show("📲 ホーム画面に入れると、アプリのように使えます。", "入れる", install, "installNo"), 4000);
+  });
+  window.addEventListener("appinstalled", () => { deferred = null; bar.hidden = true; paintCard(); });
+  function install(){ if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(() => { deferred = null; paintCard(); }); }
+
+  // ホーム画面から使っている人へ：月に1回、控え（バックアップ）のお知らせ
+  if (standalone) {
+    const last = st.backupTip || 0;
+    if (Date.now() - last > 30 * 864e5 && last !== 0) setTimeout(() => show("💾 月に1回、控えを取っておくと安心です。", "設定へ", () => { const b = document.querySelector('#bnav [data-ap="data"]') || document.querySelector('#tabs [data-tab="data"]'); if (b) b.click(); }, "backupTip"), 3000);
+    if (last === 0) { st.backupTip = Date.now(); keep(); }
+  }
+
+  // 設定に「アプリとして使う」カードを足す
+  const grid = document.querySelector("#data .grid");
+  if (grid) {
+    const c = document.createElement("div"); c.className = "card"; c.id = "pwaCard";
+    grid.insertBefore(c, grid.firstChild);
+    paintCard();
+  }
+  function paintCard(){
+    const c = document.getElementById("pwaCard"); if (!c) return;
+    let how;
+    if (standalone) how = "ホーム画面から使っています。電波がなくても開けます。";
+    else if (deferred) how = "下のボタンで、ホーム画面にアイコンを置けます。";
+    else how = "クロームの右上「︙」→「ホーム画面に追加」（または「アプリをインストール」）で、アイコンを置けます。iPhoneはSafariの共有ボタン→「ホーム画面に追加」です。";
+    c.innerHTML = '<h2>アプリとして使う</h2><p class="muted"></p><div class="row"></div><p class="muted" style="margin-top:10px;font-size:13px"><a href="privacy.html">プライバシーポリシー</a>　版 ' + VER + '</p>';
+    c.querySelector("p.muted").textContent = how;
+    if (deferred && !standalone) { const b = document.createElement("button"); b.className = "btn"; b.textContent = "ホーム画面に入れる"; b.onclick = install; c.querySelector(".row").appendChild(b); }
+  }
+})();
+</script>
+
+</body>
+</html>
