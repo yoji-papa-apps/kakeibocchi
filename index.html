@@ -101,7 +101,7 @@ svg text{fill:var(--sub);font-size:14px}
 .tapme.t-spin,.tapme.t-fastspin,.tapme.t-warp,.tapme.t-puff,.tapme.t-flash{transform-origin:50% 50%}
 .t-hop{animation:t-hop .6s ease}.t-bighop{animation:t-bighop .9s ease}.t-spin{animation:t-spin .7s ease}.t-fastspin{animation:t-fastspin .9s ease-in-out}.t-shake{animation:t-shake .6s ease}
 .t-fade{animation:t-fade 1s ease}.t-waddle{animation:t-waddle .8s ease}.t-flash{animation:t-flash .8s ease}.t-turn{animation:t-turn .9s ease}.t-shy{animation:t-shy .8s ease}.t-puff{animation:t-puff .7s ease}
-.t-write{animation:t-write .9s ease}.t-stomp{animation:t-stomp 1.1s ease}.t-warp{animation:t-warp 1.2s ease-in-out}
+.t-write{animation:t-write .9s ease}.t-stomp{animation:t-stomp 1.1s ease}.t-warp{animation:t-warp 1.2s ease-in-out}.t-float{animation:t-float 1.4s ease-in-out}
 @keyframes t-hop{0%,100%{transform:none}40%,60%{transform:translateY(-22px)}}
 @keyframes t-bighop{0%,100%{transform:none}35%{transform:translateY(-48px) scale(1.05)}70%{transform:scale(1.22,.76)}85%{transform:scale(.95,1.06)}}
 @keyframes t-spin{to{transform:rotate(360deg)}}
@@ -115,6 +115,7 @@ svg text{fill:var(--sub);font-size:14px}
 @keyframes t-puff{0%,100%{transform:none}40%{transform:scale(1.18,1.12)}70%{transform:scale(.96)}}
 @keyframes t-write{0%,100%{transform:none}25%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}75%{transform:rotate(-8deg)}}
 @keyframes t-stomp{0%{transform:none}30%{transform:translateY(-58px) rotate(-10deg)}55%{transform:scale(1.28,.7)}65%{transform:scale(.9,1.1)}78%{transform:translateY(-12px) rotate(8deg)}100%{transform:none}}
+@keyframes t-float{0%,100%{transform:none}30%{transform:translateY(-20px) rotate(-5deg)}60%{transform:translateY(-16px) rotate(5deg)}}
 @keyframes t-warp{0%{transform:none;opacity:1}20%{transform:translateX(-38px) rotate(-200deg)}40%{transform:translateX(38px) rotate(160deg) scale(1.15)}60%{transform:rotate(540deg) scale(.1);opacity:.2}75%{transform:scale(1.3);opacity:1}100%{transform:none;opacity:1}}
 svg.room.rshake{animation:rshake .4s ease}
 @keyframes rshake{0%,100%{transform:none}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
@@ -750,9 +751,11 @@ fude: () => `<path d="M88 22 q-14 -12 -24 -2 q4 12 24 2Z M112 22 q14 -12 24 -2 q
  <path d="M94 97 q3 3 6 0 q3 3 6 0" stroke="${OK_}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
  <rect x="68" y="126" width="64" height="12" rx="4" fill="#8B5A2B"/>
  <path d="M72 138 L128 138 L128 152 L100 196 L72 152Z" fill="#F2EEE3" stroke="#d6cfbf" stroke-width="1.5"/><path d="M80 158 Q100 152 120 158 L100 194Z" fill="#232323"/>`,
-bear: () => `<circle cx="58" cy="62" r="17" fill="#9A6347"/><circle cx="142" cy="62" r="17" fill="#9A6347"/>
- <ellipse cx="100" cy="106" rx="54" ry="52" fill="#9A6347"/>${oEyes(96,80,120,5)}
- <ellipse cx="100" cy="126" rx="28" ry="20" fill="#F6E3C8"/><ellipse cx="100" cy="117" rx="7" ry="5" fill="${OK_}"/>`,
+bear: () => `<circle cx="58" cy="62" r="17" fill="#9A6347"/><circle cx="142" cy="62" r="17" fill="#9A6347"/><circle cx="58" cy="62" r="8" fill="#D9A27E"/><circle cx="142" cy="62" r="8" fill="#D9A27E"/>
+ <ellipse cx="100" cy="106" rx="54" ry="52" fill="#9A6347"/>
+ <path d="M64 74 Q100 46 136 74 Q137 82 132 84 Q129 96 125 84 Q118 80 112 86 Q108 100 103 86 Q96 80 88 85 Q85 92 81 84 Q72 80 68 84 Q63 82 64 74Z" fill="#F5B935"/><ellipse cx="88" cy="66" rx="8" ry="3" fill="#fff" opacity=".55"/>${oEyes(96,80,120,5)}
+ <ellipse cx="100" cy="126" rx="28" ry="20" fill="#F6E3C8"/><ellipse cx="100" cy="117" rx="7" ry="5" fill="${OK_}"/><path d="M93 129 q3.5 4 7 0 q3.5 4 7 0" stroke="${OK_}" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <ellipse cx="66" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/><ellipse cx="134" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/>`,
 alien: () => `<path d="M100 60 v-22" stroke="#7D68B5" stroke-width="3"/><path d="M100 12 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1Z" fill="#F5C23A"/>
  <circle cx="100" cy="108" r="50" fill="#B49BE3"/>
  <ellipse cx="82" cy="104" rx="11" ry="14" fill="${OK_}"/><ellipse cx="118" cy="104" rx="11" ry="14" fill="${OK_}"/><circle cx="85" cy="99" r="4" fill="#fff"/><circle cx="121" cy="99" r="4" fill="#fff"/>`
@@ -771,7 +774,7 @@ const CH = {
   kumo:   { art:"cloud", name:"雲っち",     gobi:"くも〜ん", kuchi:"まあ、なんとかなるくも〜ん。", seikaku:"気まぐれでのんびり。", tsuyomi:"お金のことで落ち込みすぎない。", chui:"風に流されて買う前に、ひと呼吸。" },
   moji:   { art:"fude",  name:"モジッチ",   gobi:"モジ",     kuchi:"今、書いてもいいかな……モジ。", seikaku:"書きたいことはたくさんあるのに、最初のひと筆がなかなか出ない、考えすぎの優しい子。", tsuyomi:"慎重で衝動買いが少ない。", chui:"不安なときは、数字を書き出すと気持ちが軽くなる。" },
   kuma:   { art:"bear",  name:"クマッチ",   gobi:"クマクマ", kuchi:"友達より、おやつクマクマ！", seikaku:"食いしん坊で前向き。", tsuyomi:"楽しみ上手で、使ったお金でしっかり満足できる。", chui:"食費の枠を先に決めておこう。" },
-  uchu:   { art:"alien", name:"ウチュッチ", gobi:"ゆにば〜す", kuchi:"地球人、よくわからないゆにば〜す。", seikaku:"好奇心が強くて少し変わり者。", tsuyomi:"新しいことを知るのが好き。", chui:"欲しくなったら、ひと晩おいてから決めよう。「すぐもうかる」話は特にゆにば〜す。" }
+  uchu:   { art:"alien", name:"ウチュッチ", gobi:"ゆにば〜す", kuchi:"ピポパ…チキュウジン、よくわからないゆにば〜す。", seikaku:"好奇心が強くて少し変わり者。", tsuyomi:"新しいことを知るのが好き。", chui:"欲しくなったら、ひと晩おいてから決めよう。「すぐもうかる」話は特にゆにば〜す。" }
 };
 const AISHO = { kitsune:"kumo", kumo:"kitsune", obake:"neko", neko:"obake", pengin:"uchu", uchu:"pengin", robo:"moji", moji:"robo", kuma:"kino", kino:"kuma" };
 const DEKO  = { robo:"kumo", kumo:"robo", neko:"uchu", uchu:"neko", kitsune:"kuma", kuma:"kitsune", obake:"kino", kino:"obake", pengin:"moji", moji:"pengin" };
@@ -793,7 +796,7 @@ const LINES = {
   kumo:["まあ、なんとかなるくも〜ん。","買う前に、ひと呼吸くも〜ん。","今日ものんびりいくくも〜ん。","ふわ〜っと来たくも〜ん。","落ちこんだら、空を見上げるくも〜ん。","風に流されそうなときは、いったん止まるくも〜ん。","今日の気分は、晴れくも〜ん？","「今だけ」の言葉に流されないくも〜ん。","記録は気まぐれでも、いいくも〜ん。","ぼーっとする時間も、大事くも〜ん。","月に1回は、数字を見てみるくも〜ん。","くもりの日も、そのうち晴れるくも〜ん。","おなかいっぱいだと、むだ買いしにくいくも〜ん。","ゆるゆるいこう。きっと大丈夫くも〜ん。","ふわふわしてても、ここには毎日いるくも〜ん。","お昼寝は、いちばんの節約くも〜ん。","ついカートに入れたら、ひと晩ねかせるくも〜ん。","しっぱいしても、雲みたいに形を変えればいいくも〜ん。","なんとかなった日は、自分をほめるくも〜ん。","雨をふらせるのは、ちょっと苦手くも〜ん。","今日はどっちの風が吹いてるくも〜ん？","のんびり続ける人が、さいごに笑うくも〜ん。","気分で買う前に、ひと呼吸。ふぅ〜くも〜ん。","まいにち同じじゃなくて、いいくも〜ん。","ここに来るのを思い出してくれて、うれしいくも〜ん。","お金のことで、くよくよしすぎないくも〜ん。","遠くまで流れても、また戻ってくればいいくも〜ん。","ゆったりした気持ちで、数字を見るくも〜ん。","今日もいい雲ができたくも〜ん。","じゃあまた、ふわっと会おうくも〜ん。"],
   moji:["今、書いてもいいかな……モジ。","数字を書くと、ちょっと安心するモジ。","待ってたモジ……話しかけてもいいモジ？","最初のひと筆が、いちばんむずかしいモジ。","1行だけでも、書けたらすごいモジ。","考えすぎちゃう日は、書き出してみるモジ。","不安な気持ちも、紙に書くと小さくなるモジ。","迷って買わなかった物……それで良かったかもモジ。","今日は、何を書こうかな……モジ。","墨がにじんでも、それも味だモジ。","きのうの自分より、1行ふえたモジ。","ゆっくり考えるのは、悪いことじゃないモジ。","書いた数字は、未来の自分への手紙モジ。","あの……今日もがんばったね……モジ。","くるっと丸を書くの、すきなんだモジ。","予定を書いておくと、心が落ち着くモジ。","慎重なのは、きみのいいところモジ。","言いたいこと、たくさんあるけど……ひとつだけ。ありがとうモジ。","白い紙は、こわくないモジ。何でも書けるモジ。","お金の不安は、数字にすると小さくなるモジ。","きれいな字じゃなくても、読めればいいモジ。","今日の「よかった」を一言、書いてみるモジ？","筆を置くのも、大事なことモジ。休もうモジ。","書きたいことがあるって、すてきなことモジ。","まちがえたら、線を引いて書き直せばいいモジ。","ゆっくりでも、筆は前に進むモジ。","今月のことを書くと、来月が見えてくるモジ。","えっと……来てくれて、うれしいモジ。","書いて、ながめて、ほっとするモジ。","また書きに来てね……モジ。"],
   kuma:["友達より、おやつクマクマ！","食費の枠を先に決めるクマクマ。","今日もおいしく、楽しくクマクマ！","おなかすいたクマクマ〜！","おいしいものは、みんなを笑顔にするクマクマ！","食べた分だけ満足したら、それは良いお金クマクマ！","買い物は、おなかいっぱいのときに行くクマクマ。","作りおき、えらいクマクマ！","楽しく使って、楽しく記録クマクマ！","はちみつみたいに、こつこつためるクマクマ。","今日のごはん、なにがおいしかったクマクマ？","枠の中で楽しむのが、上手な食いしん坊クマクマ！","おやつは、1日1つまでクマクマ…たぶん。","前向きにいけば、なんとかなるクマクマ！","冷蔵庫の中を見てから買い物するクマクマ。","外食の日を決めると、もっと楽しみになるクマクマ！","使って満足、それも立派な家計クマクマ！","今日もここに来てくれて、うれしいクマクマ！","ちょっと食べすぎた日は、明日調整するクマクマ。","おいしい顔で、記録するクマクマ！","お弁当の日は、ちょっと得した気分クマクマ。","楽しみがあると、がんばれるクマクマ！","食べ物は、使い切るのがおいしい食べ方クマクマ。","みんなで食べると、何倍もおいしいクマクマ！","今日の満足度は、何点クマクマ？","お昼寝したら、また元気クマクマ！","予算の中のおやつは、最高においしいクマクマ！","くよくよするより、ごはん食べるクマクマ！","今日もいっぱい笑ったクマクマ？","また明日も、楽しくいこうクマクマ！"],
-  uchu:["地球人、よくわからないゆにば〜す。","欲しくなったら、ひと晩待つゆにば〜す。","「すぐもうかる」話はあやしいゆにば〜す。","地球の「家計簿」というもの、興味深いゆにば〜す。","新しいこと、今日は何を知ったゆにば〜す？","光るものを見ると、つい欲しくなるゆにば〜す…ひと晩待つゆにば〜す。","宇宙では、ひと晩はとても短いゆにば〜す。","地球人の「とりあえず」、研究中ゆにば〜す。","知ることは、お金がかからない冒険ゆにば〜す。","「限定」の文字に、アンテナが反応するゆにば〜す。","SNSのもうけ話は、ブラックホールゆにば〜す。","地球の夕焼け、とてもきれいゆにば〜す。","記録する地球人、かしこいゆにば〜す。","新しい物より、新しい体験が好きゆにば〜す。","図書館というところ、ただで本が読めるゆにば〜す！","好奇心は、ぼくの燃料ゆにば〜す。","星は、こつこつ光り続けているゆにば〜す。","「今すぐ」と言われたら、いったん地球を一周するゆにば〜す。","地球人の笑顔、データに残したいゆにば〜す。","ふしぎな物を見つけたら、まず調べるゆにば〜す。","うちゅうは広いけど、ここは落ち着くゆにば〜す。","わからないことは、わからないと言っていいゆにば〜す。","ぼくの星にも、家計簿を持って帰りたいゆにば〜す。","欲しい物リストを作ると、ひと晩待ちやすいゆにば〜す。","地球の「おつかれさま」、いい言葉ゆにば〜す。","変わり者でも、いいゆにば〜す。","知らない出費を発見したゆにば〜す？記録するゆにば〜す。","地球の1日は、あっという間ゆにば〜す。","アンテナの調子、今日もばっちりゆにば〜す。","また交信しようゆにば〜す。"]
+  uchu:["ピポパ…チキュウジン、よくわからないゆにば〜す。","欲しくなったら、ひと晩待つゆにば〜す。ピポ。","「すぐもうかる」話は、アヤシイ電波ゆにば〜す。","地球の「家計簿」というもの、キョウミブカイゆにば〜す。","ピピ…今日は何を知ったゆにば〜す？","光るものを見ると、アンテナがピコピコ…ひと晩待つゆにば〜す。","宇宙では、ひと晩はとても短いゆにば〜す。","地球人の「とりあえず」、ケンキュウ中ゆにば〜す。","知ることは、お金がかからない冒険ゆにば〜す。","「限定」の文字に、アンテナがピピッと反応するゆにば〜す。","SNSのもうけ話は、ブラックホールゆにば〜す。","地球の夕焼け、とてもキレイ…キロクしたゆにば〜す。","記録する地球人、カシコイゆにば〜す。","新しい物より、新しい体験が好きゆにば〜す。","図書館というところ、ただで本が読めるゆにば〜す！ピポ！","好奇心は、ワレワレの燃料ゆにば〜す。","星は、こつこつ光り続けているゆにば〜す。","「今すぐ」と言われたら、いったん地球を一周するゆにば〜す。","地球人の笑顔、データに残したいゆにば〜す。","ふしぎな物を見つけたら、まずチョウサゆにば〜す。","うちゅうは広いけど、ここは落ち着くゆにば〜す。","わからないことは、わからないと言っていいゆにば〜す。","ワレワレの星にも、家計簿を持って帰りたいゆにば〜す。","欲しい物リストを作ると、ひと晩待ちやすいゆにば〜す。","地球の「おつかれさま」、いい言葉ゆにば〜す。","変わり者でも、いいゆにば〜す。ピポ。","知らない出費をハッケンしたゆにば〜す？記録するゆにば〜す。","地球の1日は、あっという間ゆにば〜す。","アンテナの調子、今日もバッチリ…ピピ…ゆにば〜す。","また交信しようゆにば〜す。ピポパ。"]
 };
 const TIPS = ["買う前にひと晩おくと、本当に欲しいか分かるよ。","月に1回、サブスクを見直してみよう。","記録は1行だけでもOK。続けることが大事。","クレカの明細は、月に1回ながめてみよう。","買い物の前に、冷蔵庫や引き出しの中を見てみよう。","欲しい物リストを作ると、勢いで買いにくくなるよ。","「今だけ」「限定」の言葉を見たら、ひと呼吸。","無料のおためしは、終わる日をカレンダーに書いておこう。","知らない人からの「もうかる話」は、まず疑おう。","パスワードの使い回しは、やめておこう。","使わない物を手放すと、持ち物の把握がラクになるよ。","まとめ買いは、使い切れる量だけにしよう。","年に1回の支払い（年会費など）を書き出しておこう。","財布の中のレシートは、週に1回整理しよう。","ごほうびの予算を先に決めると、気持ちよく使えるよ。","家族とお金の話を、ときどきしてみよう。"];
 // ---------- 話し方（語尾のつけ方） ----------
@@ -972,7 +975,7 @@ const LETTER = {
   kumo:["ふわ〜っと、今月をふりかえってみたくも〜ん。","来月も、なんとかなるくも〜ん。"],
   moji:["ひと筆ずつ、書いてみた……モジ。","来月も、いっしょに書こうね……モジ。"],
   kuma:["今月もいっしょにいてくれて、ありがとうクマクマ！","来月も、おいしく楽しくいこうクマクマ！"],
-  uchu:["地球の1か月を、報告するゆにば〜す。","来月も交信しようゆにば〜す。"]
+  uchu:["ピポパ…地球の1か月を、ホウコクするゆにば〜す。","来月も交信しようゆにば〜す。ピポ。"]
 };
 function lettersAvail(){
   if (!SM().bocchi) return [];
@@ -1078,9 +1081,9 @@ document.addEventListener("click", e => { if (e.target.closest("[data-ck]")) log
 let lastLook = period() + (season() || {}).id; setInterval(() => { const now = period() + (season() || {}).id; if (now !== lastLook) { lastLook = now; if (!quiz) renderBocchi(); } }, 60000);
 
 // ---------- 触ったときの動き ----------
-const TAP_SIG = { kitsune:"spin", obake:"fade", pengin:"waddle", robo:"flash", neko:"turn", kino:"shy", kumo:"puff", moji:"write", kuma:"stomp", uchu:"warp" };
-const WILD = { kuma: true, uchu: true };
-const TAP_TIME = { spin:700, fade:1000, waddle:800, flash:800, turn:900, shy:800, puff:700, write:900, stomp:1100, warp:1200, hop:600, bighop:900, fastspin:900, shake:600 };
+const TAP_SIG = { kitsune:"spin", obake:"fade", pengin:"waddle", robo:"flash", neko:"turn", kino:"shy", kumo:"puff", moji:"write", kuma:"stomp", uchu:"float" };
+const WILD = { kuma: true };
+const TAP_TIME = { spin:700, fade:1000, waddle:800, flash:800, turn:900, shy:800, puff:700, write:900, stomp:1100, warp:1200, float:1400, hop:600, bighop:900, fastspin:900, shake:600 };
 const TAP_LINES = {
   kitsune:["くすぐったいコン！","な、なにするコン！","…もう一回なら、いいコン。","しっぽは大事にしてほしいコン。","ふん、なでられるのも悪くないコン。"],
   obake:["わあ、さわれたヒュ〜！","見えてるんだね、うれしいヒュ〜！","ひゃっ、びっくりしたヒュ〜。","もっとかまってヒュ〜。","いま、すけてなかったヒュ〜？"],
@@ -1091,7 +1094,7 @@ const TAP_LINES = {
   kumo:["ふわっ、くすぐったいくも〜ん。","ふくらんじゃうくも〜ん。","さわっても雨はふらないくも〜ん。","もっとふわふわするくも〜ん？","風が来たかと思ったくも〜ん。"],
   moji:["わっ……くるっと書くモジ。","丸、書けたモジ……！","くすぐったいモジ……。","あの……もう一回、いいモジ？","墨がはねちゃうモジ。"],
   kuma:["ガオー！クマクマ！","おなかすいたぞー！クマクマ！","どすーん！クマクマ！","まだまだ暴れるクマクマ！","はちみつ持ってきたかクマクマ！？"],
-  uchu:["びゅーん！ゆにば〜す！","つかまえてみろゆにば〜す！","ワープ！ゆにば〜す！","宇宙最速の回転ゆにば〜す！","地球人、もっと押してゆにば〜す！"]
+  uchu:["ピポパ…チキュウジン、コンニチハ、ゆにば〜す。","ワレワレハ、くすぐったいゆにば〜す。","ピピ…やさしい電波を受信したゆにば〜す。","ふわ〜っと、うかんでみたゆにば〜す。","これが地球の「なでなで」…キロクしたゆにば〜す。"]
 };
 let tapLog = [];
 function fxText(room, x, y, s, opt){
@@ -1120,6 +1123,7 @@ function tapBocchi(g){
   const s = w / 160;
   if (crazy) { burst(room, cx, cy, ["🎉", "💖", "✨", "⭐", "🎈", "✨"], 60 * s); tapLog = []; }
   else if (move === "stomp" || move === "bighop") { fxText(room, cx, cy - 50 * s, "ガオー！", { size: 26 * s, bold: true, color: "#d0392b", dy: -24 }); setTimeout(() => { room.classList.remove("rshake"); void room.getBoundingClientRect(); room.classList.add("rshake"); fxText(room, cx, cy + 70 * s, "💥", { size: 22 * s, dy: -6 }); }, move === "stomp" ? 600 : 620); }
+  else if (move === "float") { fxText(room, cx + 44 * s, cy - 48 * s, "ピポパ", { size: 15 * s, bold: true, color: "#7D68B5" }); burst(room, cx, cy - 10 * s, ["✨", "⭐", "✨"], 46 * s); }
   else if (move === "warp" || move === "fastspin") burst(room, cx, cy, ["⭐", "✨", "🌟", "💫", "⭐"], 64 * s);
   else if (move === "write") setTimeout(() => inkCircle(room, cx + 52 * s, cy + 46 * s), 200);
   else if (move === "flash") fxText(room, cx, cy - 56 * s, "ピピッ", { size: 18 * s, bold: true, color: "#2a9d8f" });
@@ -1390,7 +1394,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.11.29-d0c35db6";
+  const VER = "2026.11.29-54ca73e8";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
