@@ -81,7 +81,7 @@ dialog h3{margin:0 0 10px}
 dialog li{margin:6px 0}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
 .toast.on{opacity:1}
-svg text{fill:var(--sub);font-size:14px}
+svg text{fill:var(--sub)}svg text:not([font-size]){font-size:14px}
 .nw{white-space:nowrap}
 #fxAdd{white-space:nowrap}
 .zukan{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
@@ -117,6 +117,8 @@ svg text{fill:var(--sub);font-size:14px}
 @keyframes t-stomp{0%{transform:none}30%{transform:translateY(-58px) rotate(-10deg)}55%{transform:scale(1.28,.7)}65%{transform:scale(.9,1.1)}78%{transform:translateY(-12px) rotate(8deg)}100%{transform:none}}
 @keyframes t-float{0%,100%{transform:none}30%{transform:translateY(-20px) rotate(-5deg)}60%{transform:translateY(-16px) rotate(5deg)}}
 @keyframes t-warp{0%{transform:none;opacity:1}20%{transform:translateX(-38px) rotate(-200deg)}40%{transform:translateX(38px) rotate(160deg) scale(1.15)}60%{transform:rotate(540deg) scale(.1);opacity:.2}75%{transform:scale(1.3);opacity:1}100%{transform:none;opacity:1}}
+#bgmBtn{position:fixed;left:14px;bottom:16px;z-index:50;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(31,45,61,.16);cursor:pointer}
+#bgmBtn[hidden]{display:none}#bgmBtn.off{color:var(--sub);opacity:.8}
 svg.room.rshake{animation:rshake .4s ease}
 @keyframes rshake{0%,100%{transform:none}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
 svg text.fx{transform-box:fill-box;transform-origin:50% 50%;animation:fxfly 1.05s ease-out forwards;pointer-events:none}
@@ -414,6 +416,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
     </div>
   </div>
 </section>
+<button id="bgmBtn" hidden aria-label="音楽のオン・オフ">🎵 音楽 ON</button>
 <section id="aHome"><div id="aHomeBox"></div></section>
 <section id="aRec"><div id="aRecBox"></div></section>
 <section id="aCheck"><div id="aCheckBox"></div></section>
@@ -755,7 +758,8 @@ bear: () => `<circle cx="58" cy="62" r="17" fill="#9A6347"/><circle cx="142" cy=
  <ellipse cx="100" cy="106" rx="54" ry="52" fill="#9A6347"/>
  <path d="M64 74 Q100 46 136 74 Q137 82 132 84 Q129 96 125 84 Q118 80 112 86 Q108 100 103 86 Q96 80 88 85 Q85 92 81 84 Q72 80 68 84 Q63 82 64 74Z" fill="#F5B935"/><ellipse cx="88" cy="66" rx="8" ry="3" fill="#fff" opacity=".55"/>${oEyes(96,80,120,5)}
  <ellipse cx="100" cy="126" rx="28" ry="20" fill="#F6E3C8"/><ellipse cx="100" cy="117" rx="7" ry="5" fill="${OK_}"/><path d="M93 129 q3.5 4 7 0 q3.5 4 7 0" stroke="${OK_}" stroke-width="2" fill="none" stroke-linecap="round"/>
- <ellipse cx="66" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/><ellipse cx="134" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/>`,
+ <ellipse cx="66" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/><ellipse cx="134" cy="116" rx="8" ry="5" fill="#F29A86" opacity=".75"/>
+ <path d="M54 140 Q100 170 146 140 L150 156 Q100 188 50 156Z" fill="#E0463C"/><g fill="#fff"><circle cx="70" cy="158" r="2.6"/><circle cx="88" cy="166" r="2.6"/><circle cx="108" cy="167" r="2.6"/><circle cx="128" cy="161" r="2.6"/></g><path d="M134 156 l20 22 l6 -16Z" fill="#C93A31"/><circle cx="138" cy="156" r="6" fill="#C93A31"/>`,
 alien: () => `<path d="M100 60 v-22" stroke="#7D68B5" stroke-width="3"/><path d="M100 12 l5 10 11 1 -8 7 3 11 -11 -6 -11 6 3 -11 -8 -7 11 -1Z" fill="#F5C23A"/>
  <circle cx="100" cy="108" r="50" fill="#B49BE3"/>
  <ellipse cx="82" cy="104" rx="11" ry="14" fill="${OK_}"/><ellipse cx="118" cy="104" rx="11" ry="14" fill="${OK_}"/><circle cx="85" cy="99" r="4" fill="#fff"/><circle cx="121" cy="99" r="4" fill="#fff"/>`
@@ -841,7 +845,7 @@ function bocchiInner(k, opt){
   return s;
 }
 // ---------- 部屋 ----------
-const ROOM_ITEMS = [[1,"🪴",22,204,30],[3,"🧶",300,208,20],[7,"rug"],[14,"🖼️",40,74,34],[21,"📚",56,204,28],[30,"🕰️",160,30,22],[45,"🧸",270,206,24],[60,"garland"],[75,"💡",22,130,24],[150,"🎵",250,96,18],[200,"🏮",300,60,22],[365,"🎂",160,214,22]];
+const ROOM_ITEMS = [[1,"🪴",30,214,52],[3,"🧶",298,220,34],[7,"rug"],[14,"🖼️",42,92,56],[21,"📚",76,220,42],[30,"🕰️",160,42,34],[45,"🧸",258,218,42],[60,"garland"],[75,"💡",28,154,40],[150,"🎵",258,122,32],[200,"🏮",100,54,32],[365,"🎂",222,200,34]];
 const SPECIAL = { kitsune:["🔍","📖","🍂"], obake:["🕯️","🎈","💌"], pengin:["🧊","🐟","❄️"], robo:["🔧","🔩","🛰️"], neko:["🐟","🧶","🌙"], kino:["🌼","🌷","🌸"], kumo:["☂️","🌈","🪁"], moji:["あ","家","福"], kuma:["🍯","🍪","🍰"], uchu:["🔭","🌍","🛸"] };
 const SPECIAL_AT = [10, 50, 100];
 const ITEM_STEPS = [...new Set([...ROOM_ITEMS.map(x => x[0]), ...SPECIAL_AT])].sort((a, b) => a - b);
@@ -863,9 +867,9 @@ function roomSVG(main, opt){
     else if (it[1] === "garland") s += `<path d="M10 14 Q90 34 160 14 Q230 34 310 14" stroke="#c9a" fill="none" stroke-width="1.5"/>` + [30,60,90,130,190,230,260,290].map((x, i) => `<path d="M${x-6} ${18 + (i % 2) * 3} l6 12 l6 -12Z" fill="${["#f4a3a3","#ffd36b","#9fd4a6","#9cc3f0"][i % 4]}"/>`).join("");
     else s += emo(it[1], it[2], it[3], it[4]); });
   opt.kinds.forEach((k, idx) => { SPECIAL[k].forEach((e, i) => { if (days < SPECIAL_AT[i]) return;
-    const x = (idx ? 214 : 96) + i * 14, y = 214 - (i % 2) * 4;
+    const two = opt.kinds.length > 1, x = two ? (idx ? 168 : 98) + i * 22 : 112 + i * 32, y = 224 - (i % 2) * 4;
     if (k === "moji") s += `<g transform="translate(${idx ? 200 + i * 20 : 92 + i * 22} ${118 - i * 30})"><rect x="-12" y="-18" width="24" height="34" rx="2" fill="#fffaf0" stroke="#c9b48a"/><text x="0" y="6" font-size="17" text-anchor="middle" style="fill:#222" font-family="serif">${e}</text></g>`;
-    else s += emo(e, x, y, 16); }); });
+    else s += emo(e, x, y, two ? 24 : 32); }); });
   if (se) se.deco.forEach(d => s += emo(...d));
   s += main + "</svg>";
   return s;
@@ -1136,10 +1140,78 @@ function tapBocchi(g){
   if (bm) { if (bm._orig == null) bm._orig = bm.innerHTML; const L = TAP_LINES[k]; const line = crazy ? say(k, "もう、くすぐったすぎる") : L[Math.floor(Math.random() * L.length)];
     bm.innerHTML = (bm.dataset.pre || "") + esc(line); bm.classList.remove("pop"); void bm.offsetWidth; bm.classList.add("pop");
     clearTimeout(bm._t); bm._t = setTimeout(() => { if (bm.isConnected) { bm.innerHTML = bm._orig; bm._orig = null; bm.classList.remove("pop"); } }, 3200); }
+  if (typeof sndOn === "function" && sndOn()) BGM.se(WILD[k] ? "wild" : "tap");
   // ブルッ
   try { if (SM().vibe !== false && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(WILD[k] ? [50, 40, 90] : 25); } catch (_) {}
 }
 document.addEventListener("click", e => { const g = e.target.closest("[data-tap]"); if (g) tapBocchi(g); });
+
+// ---------- シンプル画面の音楽（8ビット風・この端末の中で音を作る。ファイルも通信も使わない） ----------
+const BGM = (() => {
+  // メロディ [音の高さ(MIDI), 長さ(8分音符いくつ)]  0 は休み
+  const LEAD = [
+    [76,1],[79,1],[84,2],[79,1],[76,1],[79,2], [77,1],[81,1],[84,2],[81,1],[77,1],[81,2],
+    [79,1],[83,1],[86,2],[83,1],[79,1],[77,1],[76,1], [76,2],[72,2],[0,2],[67,1],[69,1],
+    [69,1],[72,1],[76,2],[74,1],[72,1],[69,2], [65,1],[69,1],[72,2],[74,1],[76,1],[77,2],
+    [79,1],[77,1],[76,1],[74,1],[71,1],[74,1],[79,2], [72,3],[0,1],[84,1],[0,1],[72,1],[0,1],
+    [81,2],[79,1],[77,1],[81,2],[84,2], [79,2],[76,1],[72,1],[76,2],[79,2],
+    [77,1],[76,1],[74,1],[77,1],[81,2],[79,1],[77,1], [76,2],[74,2],[71,2],[67,2],
+    [69,1],[72,1],[77,1],[81,1],[79,1],[77,1],[76,1],[77,1], [79,2],[76,1],[71,1],[76,2],[79,2],
+    [77,1],[81,1],[74,1],[77,1],[79,1],[83,1],[86,1],[83,1], [84,2],[79,1],[76,1],[72,2],[0,2]
+  ];
+  // 低い音（小節ごと・4分音符ずつ）
+  const ROOT = [[48],[41],[43],[48],[45],[41],[43],[48],[41],[48],[38],[43],[41],[40],[38,43],[48]];
+  const STEP = 60 / 140 / 2, BAR = 8, LOOP = 16 * BAR;
+  let ctx = null, master = null, noise = null, timer = null, playing = false, t0 = 0, nextStep = 0, leadAt = [];
+  // メロディを「何番目の8分音符で鳴るか」に直す
+  { let pos = 0; LEAD.forEach(([n, d]) => { if (n) leadAt.push([pos, n, d]); pos += d; }); }
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  function init(){
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.16; master.connect(ctx.destination);
+    noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (playing) ctx.resume(); });
+    return true;
+  }
+  function tone(type, f, at, len, vol, slideTo){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, at); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + len);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.008); g.gain.setValueAtTime(vol * 0.7, at + Math.min(0.08, len * 0.5)); g.gain.linearRampToValueAtTime(0, at + len);
+    o.connect(g); g.connect(master); o.start(at); o.stop(at + len + 0.02);
+  }
+  function hat(at, vol){ const b = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); b.buffer = noise; f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05); b.connect(f); f.connect(g); g.connect(master); b.start(at); b.stop(at + 0.06); }
+  function playStep(i, at){
+    const st = i % LOOP, bar = Math.floor(st / BAR), inBar = st % BAR;
+    leadAt.forEach(([pos, n, d]) => { if (pos === st) tone("square", hz(n), at, d * STEP * 0.88, 0.2); });
+    if (inBar % 2 === 0) { const r = ROOT[bar], root = r.length > 1 && inBar >= 4 ? r[1] : r[0]; tone("triangle", hz(root + (inBar % 4 === 2 ? 12 : 0)), at, STEP * 1.8, 0.42); }
+    if (inBar % 2 === 1) hat(at, 0.06);
+    if (inBar === 0 || inBar === 4) tone("sine", 150, at, 0.12, 0.35, 45);
+  }
+  function tick(){ while (t0 + nextStep * STEP < ctx.currentTime + 0.15) { playStep(nextStep, t0 + nextStep * STEP); nextStep++; } }
+  return {
+    start(){ if (playing || !init()) return; ctx.resume(); playing = true; t0 = ctx.currentTime + 0.08; nextStep = 0; timer = setInterval(tick, 30); tick(); },
+    stop(){ if (!playing) return; playing = false; clearInterval(timer); timer = null; if (ctx) { master.gain.setValueAtTime(0, ctx.currentTime); setTimeout(() => { if (!playing && master) master.gain.value = 0.16; }, 300); } },
+    get on(){ return playing; },
+    se(kind){
+      if (!init()) return; ctx.resume(); const t = ctx.currentTime + 0.01;
+      if (kind === "tap") [84, 88, 91].forEach((n, i) => tone("square", hz(n), t + i * 0.05, 0.06, 0.16));
+      else if (kind === "wild") tone("square", hz(60), t, 0.22, 0.2, hz(43));
+      else if (kind === "coin") { tone("square", hz(83), t, 0.07, 0.16); tone("square", hz(88), t + 0.07, 0.22, 0.16); }
+    }
+  };
+})();
+const sndOn = () => db.mode === "simple" && SM().bgm !== false;
+function bgmSync(){
+  const b = $("#bgmBtn"); if (!b) return;
+  b.hidden = db.mode !== "simple";
+  const want = SM().bgm !== false; b.textContent = want ? "🎵 音楽 ON" : "🔇 音楽 OFF"; b.classList.toggle("off", !want);
+  if (!sndOn()) BGM.stop();
+}
+// 音は、画面にさわったあとでないと鳴らせない（ブラウザの決まり）ので、最初のタップで流しはじめる
+document.addEventListener("pointerdown", e => { if (sndOn() && !BGM.on && !e.target.closest("#bgmBtn")) BGM.start(); }, true);
+$("#bgmBtn").addEventListener("click", () => { SM().bgm = SM().bgm === false; save(); bgmSync(); if (sndOn()) BGM.start(); });
+document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
 // ---------- 新しい画面（下に5つのボタン） ----------
 const isApp = () => db.mode === "app";
@@ -1359,6 +1431,7 @@ function applyMode(){
   document.querySelectorAll("#tabs button[data-mode]").forEach(b => b.hidden = b.dataset.mode !== db.mode);
   $("#tabs").hidden = app; $("#bnav").hidden = !app;
   if (app) appGo(appPage); else go(db.mode === "simple" ? "simple" : "input");
+  if (typeof bgmSync === "function") bgmSync();
 }
 $("#modeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setMode(b.dataset.md); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-md2]"); if (b) { setMode(b.dataset.md2); toast("画面を切りかえました"); } });
@@ -1394,7 +1467,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.11.29-54ca73e8";
+  const VER = "2026.11.29-9a56a07a";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
