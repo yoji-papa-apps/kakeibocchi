@@ -117,8 +117,6 @@ svg text{fill:var(--sub)}svg text:not([font-size]){font-size:14px}
 @keyframes t-stomp{0%{transform:none}30%{transform:translateY(-58px) rotate(-10deg)}55%{transform:scale(1.28,.7)}65%{transform:scale(.9,1.1)}78%{transform:translateY(-12px) rotate(8deg)}100%{transform:none}}
 @keyframes t-float{0%,100%{transform:none}30%{transform:translateY(-20px) rotate(-5deg)}60%{transform:translateY(-16px) rotate(5deg)}}
 @keyframes t-warp{0%{transform:none;opacity:1}20%{transform:translateX(-38px) rotate(-200deg)}40%{transform:translateX(38px) rotate(160deg) scale(1.15)}60%{transform:rotate(540deg) scale(.1);opacity:.2}75%{transform:scale(1.3);opacity:1}100%{transform:none;opacity:1}}
-#bgmBtn{position:fixed;left:14px;bottom:16px;z-index:50;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(31,45,61,.16);cursor:pointer}
-#bgmBtn[hidden]{display:none}#bgmBtn.off{color:var(--sub);opacity:.8}
 svg.room.rshake{animation:rshake .4s ease}
 @keyframes rshake{0%,100%{transform:none}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
 svg text.fx{transform-box:fill-box;transform-origin:50% 50%;animation:fxfly 1.05s ease-out forwards;pointer-events:none}
@@ -217,7 +215,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <body>
 <header>
   <h1>家計<span>ぼっち</span><small style="font-size:11px;color:var(--sub);font-weight:600;margin-left:8px">ゆるFIRE研究所</small></h1>
-  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">新しい画面</button><button data-md="simple">シンプル</button><button data-md="normal">通常</button></div>
+  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">シンプル</button><button data-md="normal">通常</button></div>
   <button class="safe" id="safeBtn" title="このアプリの安全の仕組み">🔒 <b>外と通信しません</b>・データはこの端末の中だけ</button>
 </header>
 <nav id="tabs">
@@ -376,7 +374,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card">
       <h2>画面の形</h2>
-      <div class="seg"><button data-md2="app">新しい画面</button><button data-md2="simple">前の画面</button><button data-md2="normal">通常（パソコン向け）</button></div>
+      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="normal">通常（パソコン向け）</button></div>
     </div>
     <div class="card">
       <h2>保存ファイル（バックアップ）</h2>
@@ -412,12 +410,12 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
     <div class="card">
       <h2>表示</h2>
       <div class="seg" id="themeSeg"><button data-th="auto" class="on">自動</button><button data-th="light">明るい</button><button data-th="dark">暗い</button></div>
+      <div class="muted" style="margin-top:12px">シンプル画面の音楽（8ビット風）</div>
+      <div class="seg" id="bgmSeg" style="margin-top:6px"><button data-bg="on">オン</button><button data-bg="off">オフ</button></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="vibeChk" style="width:auto"> ぼっちをさわったとき、スマホをブルッとさせる</label>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="bgmChk" style="width:auto"> シンプル画面で、8ビットの音楽を流す（左下のボタンでも切りかえできます）</label>
     </div>
   </div>
 </section>
-<button id="bgmBtn" hidden aria-label="音楽のオン・オフ">🎵 音楽 ON</button>
 <section id="aHome"><div id="aHomeBox"></div></section>
 <section id="aRec"><div id="aRecBox"></div></section>
 <section id="aCheck"><div id="aCheckBox"></div></section>
@@ -467,7 +465,7 @@ function defaultChecks(){ const a = []; CK_GROUPS.forEach(([g]) => CK_DEFAULT[g]
 let db = { mode: "app", simple: { months: {}, cards: [], checks: defaultChecks() }, items: [], fixed: [], names: ["家族全体","パパ","ママ","子ども1","子ども2","子ども3","子ども4"], theme: "auto" };
 let storageOK = true;
 function load(){ try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){ storageOK = false; } fixSimple(); }
-function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode) db.mode = "app"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
+function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode || db.mode === "simple") db.mode = "app"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ storageOK = false; toast("このブラウザでは保存できません。保存ファイルに書き出してください。"); } }
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
 function ask(msg, yes){ const d = $("#askDlg"); $("#askMsg").textContent = msg; d.showModal(); $("#askYes").onclick = () => { d.close(); yes(); }; $("#askNo").onclick = () => d.close(); }
@@ -1202,17 +1200,15 @@ const BGM = (() => {
     }
   };
 })();
-const sndOn = () => db.mode === "simple" && SM().bgm !== false;
+const sndOn = () => db.mode === "app" && SM().bgm !== false;
 function bgmSync(){
-  const b = $("#bgmBtn"); if (!b) return;
-  b.hidden = db.mode !== "simple";
-  const want = SM().bgm !== false; const ck = $("#bgmChk"); if (ck) ck.checked = want; b.textContent = want ? "🎵 音楽 ON" : "🔇 音楽 OFF"; b.classList.toggle("off", !want);
+  const want = SM().bgm !== false;
+  [...$("#bgmSeg").children].forEach(b => b.classList.toggle("on", (b.dataset.bg === "on") === want));
   if (!sndOn()) BGM.stop();
 }
 // 音は、画面にさわったあとでないと鳴らせない（ブラウザの決まり）ので、最初のタップで流しはじめる
-["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, e => { if (sndOn() && !BGM.on && !e.target.closest("#bgmBtn")) BGM.start(); }, true));
-$("#bgmChk").addEventListener("change", e => { SM().bgm = e.target.checked; save(); bgmSync(); if (sndOn()) BGM.start(); });
-$("#bgmBtn").addEventListener("click", () => { SM().bgm = SM().bgm === false; save(); bgmSync(); if (sndOn()) BGM.start(); });
+["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, e => { if (sndOn() && !BGM.on && true) BGM.start(); }, true));
+$("#bgmSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; SM().bgm = b.dataset.bg === "on"; save(); bgmSync(); if (sndOn()) BGM.start(); });
 document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
 // ---------- 新しい画面（下に5つのボタン） ----------
@@ -1469,7 +1465,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-4fb1cc92";
+  const VER = "2026.12.01-a884198d";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
