@@ -413,6 +413,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
       <h2>表示</h2>
       <div class="seg" id="themeSeg"><button data-th="auto" class="on">自動</button><button data-th="light">明るい</button><button data-th="dark">暗い</button></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="vibeChk" style="width:auto"> ぼっちをさわったとき、スマホをブルッとさせる</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--ink)"><input type="checkbox" id="bgmChk" style="width:auto"> シンプル画面で、8ビットの音楽を流す（左下のボタンでも切りかえできます）</label>
     </div>
   </div>
 </section>
@@ -1205,11 +1206,12 @@ const sndOn = () => db.mode === "simple" && SM().bgm !== false;
 function bgmSync(){
   const b = $("#bgmBtn"); if (!b) return;
   b.hidden = db.mode !== "simple";
-  const want = SM().bgm !== false; b.textContent = want ? "🎵 音楽 ON" : "🔇 音楽 OFF"; b.classList.toggle("off", !want);
+  const want = SM().bgm !== false; const ck = $("#bgmChk"); if (ck) ck.checked = want; b.textContent = want ? "🎵 音楽 ON" : "🔇 音楽 OFF"; b.classList.toggle("off", !want);
   if (!sndOn()) BGM.stop();
 }
 // 音は、画面にさわったあとでないと鳴らせない（ブラウザの決まり）ので、最初のタップで流しはじめる
 ["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, e => { if (sndOn() && !BGM.on && !e.target.closest("#bgmBtn")) BGM.start(); }, true));
+$("#bgmChk").addEventListener("change", e => { SM().bgm = e.target.checked; save(); bgmSync(); if (sndOn()) BGM.start(); });
 $("#bgmBtn").addEventListener("click", () => { SM().bgm = SM().bgm === false; save(); bgmSync(); if (sndOn()) BGM.start(); });
 document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
@@ -1467,7 +1469,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-379729bd";
+  const VER = "2026.12.01-4fb1cc92";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
