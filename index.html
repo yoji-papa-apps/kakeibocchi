@@ -1190,9 +1190,9 @@ const BGM = (() => {
   }
   function tick(){ while (t0 + nextStep * STEP < ctx.currentTime + 0.15) { playStep(nextStep, t0 + nextStep * STEP); nextStep++; } }
   return {
-    start(){ if (playing || !init()) return; ctx.resume(); playing = true; t0 = ctx.currentTime + 0.08; nextStep = 0; timer = setInterval(tick, 30); tick(); },
+    start(){ if (playing) { if (ctx && ctx.state !== "running") ctx.resume(); return; } if (!init()) return; ctx.resume(); playing = true; t0 = ctx.currentTime + 0.08; nextStep = 0; timer = setInterval(tick, 30); tick(); },
     stop(){ if (!playing) return; playing = false; clearInterval(timer); timer = null; if (ctx) { master.gain.setValueAtTime(0, ctx.currentTime); setTimeout(() => { if (!playing && master) master.gain.value = 0.16; }, 300); } },
-    get on(){ return playing; },
+    get on(){ return playing && ctx && ctx.state === "running"; },
     se(kind){
       if (!init()) return; ctx.resume(); const t = ctx.currentTime + 0.01;
       if (kind === "tap") [84, 88, 91].forEach((n, i) => tone("square", hz(n), t + i * 0.05, 0.06, 0.16));
@@ -1209,7 +1209,7 @@ function bgmSync(){
   if (!sndOn()) BGM.stop();
 }
 // 音は、画面にさわったあとでないと鳴らせない（ブラウザの決まり）ので、最初のタップで流しはじめる
-document.addEventListener("pointerdown", e => { if (sndOn() && !BGM.on && !e.target.closest("#bgmBtn")) BGM.start(); }, true);
+["pointerdown", "touchend", "click"].forEach(ev => document.addEventListener(ev, e => { if (sndOn() && !BGM.on && !e.target.closest("#bgmBtn")) BGM.start(); }, true));
 $("#bgmBtn").addEventListener("click", () => { SM().bgm = SM().bgm === false; save(); bgmSync(); if (sndOn()) BGM.start(); });
 document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
@@ -1467,7 +1467,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.11.29-9a56a07a";
+  const VER = "2026.12.01-379729bd";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
