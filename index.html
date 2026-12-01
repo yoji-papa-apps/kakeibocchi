@@ -122,6 +122,7 @@ svg text{fill:var(--sub)}svg text:not([font-size]){font-size:14px}
 .a-room.editing .tapme{pointer-events:none}
 .a-room.editing svg text[data-item]{-webkit-user-select:none;user-select:none}
 .a-ym{display:grid;grid-template-columns:2.6em 1fr 1fr 1fr;gap:4px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;text-align:right}.a-ym span{text-align:left;color:var(--sub)}.a-ym b{font-weight:700}.a-ymh{color:var(--sub);font-size:12px}
+.a-bar{height:10px;border-radius:6px;background:var(--chip);overflow:hidden;margin:10px 0 6px}.a-bar i{display:block;height:100%;background:var(--accent);border-radius:6px}.a-x{border:0;background:transparent;color:var(--sub);font-size:15px;padding:4px 8px;cursor:pointer}
 .a-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .a-chip{font-size:26px;padding:6px 14px;min-height:48px}
 svg.room.rshake{animation:rshake .4s ease}
@@ -142,6 +143,9 @@ body.app .muted,body.app label{font-size:14px}
 body.app #data .grid{grid-template-columns:1fr}
 #bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 #bnav[hidden],#tabs[hidden]{display:none}
+body.detail #bnav{grid-template-columns:repeat(6,1fr)}
+body.detail #bnav button{font-size:12.5px}
+#bnav button[hidden]{display:none}
 #bnav button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;cursor:pointer}
 #bnav button i{font-style:normal;font-size:22px;line-height:1.1}
 #bnav button.on{color:var(--accent);background:var(--chip)}
@@ -163,7 +167,7 @@ body.app #data .grid{grid-template-columns:1fr}
 .a-big{font-size:34px;font-weight:800;text-align:right;height:68px}
 .a-yen{text-align:right;color:var(--sub);font-size:15px;margin-top:2px}
 .a-row{display:grid;grid-template-columns:1fr 2fr;gap:10px}
-.a-cardrow{display:flex;gap:8px;align-items:center;margin:8px 0} .a-cardrow span{flex:1;font-size:17px} .a-cardrow input{flex:1;min-width:0} .a-cardrow .btn{flex:0 0 auto}
+.a-cardrow{display:flex;gap:8px;align-items:center;margin:8px 0} .a-cardrow span{flex:1;font-size:17px} .a-cardrow input,.a-cardrow select{flex:1;min-width:0;width:auto} .a-cardrow .btn{flex:0 0 auto}
 .a-list div{display:flex;justify-content:space-between;font-size:18px;padding:8px 0;border-bottom:1px solid var(--line)}
 .a-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--chip);padding:4px;border-radius:14px}
 .a-seg button{border:0;background:transparent;font:inherit;font-size:17px;font-weight:800;color:var(--sub);padding:10px 0;border-radius:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
@@ -252,7 +256,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <body>
 <header>
   <h1>家計<span>ぼっち</span><small style="font-size:11px;color:var(--sub);font-weight:600;margin-left:8px">ゆるFIRE研究所</small></h1>
-  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">シンプル</button><button data-md="normal">通常</button></div>
+  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">シンプル</button><button data-md="detail">詳細</button></div>
   <button class="safe" id="safeBtn" title="このアプリの安全の仕組み">🔒 <b>外と通信しません</b>・データはこの端末の中だけ</button>
 </header>
 <nav id="tabs">
@@ -411,7 +415,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card">
       <h2>画面の形</h2>
-      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="normal">通常</button></div>
+      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="detail">詳細（内訳を入れる）</button></div>
     </div>
     <div class="card">
       <h2>保存ファイル（バックアップ）</h2>
@@ -455,10 +459,11 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 </section>
 <section id="aHome"><div id="aHomeBox"></div></section>
 <section id="aRec"><div id="aRecBox"></div></section>
+<section id="aDetail"><div id="aDetailBox"></div></section>
 <section id="aCheck"><div id="aCheckBox"></div></section>
 <section id="aBocchi"><div id="appBox"></div></section>
 </main>
-<nav id="bnav" hidden><button data-ap="aHome"><i>🏠</i>ホーム</button><button data-ap="aRec"><i>✏️</i>記録</button><button data-ap="aCheck"><i>✅</i>チェック</button><button data-ap="aBocchi"><i>🐾</i>ぼっち</button><button data-ap="data"><i>⚙️</i>設定</button></nav>
+<nav id="bnav" hidden><button data-ap="aHome"><i>🏠</i>ホーム</button><button data-ap="aRec"><i>✏️</i>記録</button><button data-ap="aDetail" id="navDetail" hidden><i>🧾</i>内訳</button><button data-ap="aCheck"><i>✅</i>チェック</button><button data-ap="aBocchi"><i>🐾</i>ぼっち</button><button data-ap="data"><i>⚙️</i>設定</button></nav>
 
 <dialog id="safeDlg">
   <h3>🔒 このアプリの安全の仕組み</h3>
@@ -502,7 +507,7 @@ function defaultChecks(){ const a = []; CK_GROUPS.forEach(([g]) => CK_DEFAULT[g]
 let db = { mode: "app", simple: { months: {}, cards: [], checks: defaultChecks() }, items: [], fixed: [], names: ["家族全体","パパ","ママ","子ども1","子ども2","子ども3","子ども4"], theme: "auto" };
 let storageOK = true;
 function load(){ try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){ storageOK = false; } fixSimple(); }
-function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode || db.mode === "simple") db.mode = "app"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
+function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode || db.mode === "simple") db.mode = "app"; if (db.mode === "normal") db.mode = "detail"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ storageOK = false; toast("このブラウザでは保存できません。保存ファイルに書き出してください。"); } }
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
 function ask(msg, yes){ const d = $("#askDlg"); $("#askMsg").textContent = msg; d.showModal(); $("#askYes").onclick = () => { d.close(); yes(); }; $("#askNo").onclick = () => d.close(); }
@@ -1250,7 +1255,7 @@ const BGM = (() => {
     }
   };
 })();
-const sndOn = () => db.mode === "app" && SM().bgm !== false;
+const sndOn = () => (db.mode === "app" || db.mode === "detail") && SM().bgm !== false;
 function bgmSync(){
   const want = SM().bgm !== false;
   [...$("#bgmSeg").children].forEach(b => b.classList.toggle("on", (b.dataset.bg === "on") === want));
@@ -1262,7 +1267,7 @@ $("#bgmSeg").addEventListener("click", e => { const b = e.target.closest("button
 document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
 // ---------- 新しい画面（下に5つのボタン） ----------
-const isApp = () => db.mode === "app";
+const isApp = () => db.mode === "app" || db.mode === "detail";
 let appPage = "aHome", recStep = 0, ckGroup = "mamoru", ckMore = {};
 const REC_STEPS = [
   { key: "income", q: "今月の手取り収入は？", hint: "お給料などで、口座に入った金額" },
@@ -1306,6 +1311,7 @@ function appGo(p){ if (p !== "aHome") { roomEdit = false; roomSel = null; }
 }
 function appRender(force){
   if (!isApp()) return;
+  if (appPage === "aDetail") { renderADetail(); return; }
   if (appPage === "aHome") renderAHome();
   else if (appPage === "aRec" && force) renderARec();
   else if (appPage === "aCheck") renderACheck();
@@ -1369,6 +1375,26 @@ function yearHTML(){
    <div class="a-list"><div><span>収入</span><b>${yen(inc)}</b></div><div><span>使ったお金</span><b>${yen(exp)}</b></div><div><span>積み立て</span><b>${yen(inv)}</b></div><div><span>残ったお金</span><b class="${left >= 0 ? "pos" : "neg"}">${yen(left)}</b></div>${assets != null ? `<div><span>いまの資産</span><b>${yen(assets)}</b></div>` : ""}</div>
    <div class="a-small" style="margin-top:6px">1か月の平均　収入 ${yen(inc / rows.length)}／使った ${yen(exp / rows.length)}／積立 ${yen(inv / rows.length)}</div></div>
    ${chart}<div class="a-card"><p class="a-title">月ごとの一覧</p><div class="a-ym a-ymh"><span>月</span><b>収入</b><b>使った</b><b>積立</b></div>${lines.replace(/<div>/g, '<div class="a-ym">')}</div>`;
+}
+function renderADetail(){
+  const el = $("#aDetailBox"), d = sMonth(cur, false); d.detail = d.detail || [];
+  const cu = cashUsed(d), tot = { exp: (cu || 0) + cardTotal(d), inc: d.income || 0 };
+  const block = kind => {
+    const label = kind === "exp" ? "使ったお金" : "収入", items = (d.detail || []).filter(x => x.kind === kind), total = tot[kind];
+    const done = items.reduce((t, x) => t + x.amt, 0), rest = total - done, over = rest < 0;
+    const pct = total > 0 ? Math.min(100, done / total * 100) : 0;
+    const by = {}; items.forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt);
+    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), mx = rows.length ? rows[0][1] : 1;
+    const opts = CATS[kind].map(c => `<option>${esc(c)}</option>`).join("");
+    return `<div class="a-card"><p class="a-title">${label}の内訳</p>
+     <div class="a-lbl">シンプルで入れた合計</div><div class="a-num">${total ? yen(total) : "—"}</div>
+     ${total ? `<div class="a-bar"><i style="width:${pct}%"></i></div><div class="a-sub">内訳に入れた ${yen(done)}　${over ? `<b class="neg">合計より ${yen(-rest)} 多いです</b>` : `<b>のこり（まだ分けていない） ${yen(rest)}</b>`}</div>` : `<div class="a-small">先に「記録」で${kind === "exp" ? "財布とカードの金額" : "手取り収入"}を入れると、ここで分けられます</div>`}
+     <div class="a-cardrow" style="margin-top:12px"><select class="a-in" id="dCat_${kind}" style="font-size:17px">${opts}</select><input class="a-in" id="dAmt_${kind}" type="number" min="0" inputmode="numeric" placeholder="金額" style="font-size:17px"></div>
+     <div class="a-cardrow"><input class="a-in" id="dMemo_${kind}" maxlength="24" placeholder="メモ（なくてもOK）" style="font-size:17px"><button class="btn" data-act="dAdd" data-kind="${kind}">＋足す</button></div>
+     ${rows.length ? `<div style="margin-top:12px">${rows.map(([c, v]) => `<div class="cat"><span>${esc(c)}</span><div class="bar"><i style="width:${v / mx * 100}%"></i></div><span class="v">${yen(v)}</span></div>`).join("")}</div>
+     <div class="a-list" style="margin-top:12px">${items.map(x => `<div><span>${esc(x.cat)}${x.memo ? "：" + esc(x.memo) : ""}</span><b>${yen(x.amt)} <button class="a-x" data-act="dDel" data-id="${x.id}" aria-label="消す">✕</button></b></div>`).join("")}</div>` : ""}</div>`;
+  };
+  el.innerHTML = `${monthBar()}<div class="a-small" style="margin-bottom:8px">シンプルで入れた合計を、なににいくら使ったかに分けて書けます。</div>${block("exp")}${block("inc")}`;
 }
 function renderARec(){
   const el = $("#aRecBox"), d = sMonth(cur, false), n = REC_STEPS.length;
@@ -1444,6 +1470,8 @@ document.addEventListener("click", e => {
   else if (a === "roomSmall" && roomSel) roomSet(roomSel, L => { L[2] = Math.max(0.5, +(L[2] - 0.25).toFixed(2)); });
   else if (a === "roomStow" && roomSel) { SM().room = SM().room || {}; SM().room[roomSel] = null; roomSel = null; save(); renderAHome(); }
   else if (a === "roomPut") { const id = act.dataset.id, it = ROOM_ITEMS.find(x => x[1] === id); if (it) { SM().room[id] = [it[2], it[3], 1]; roomSel = id; save(); renderAHome(); } }
+  else if (a === "dAdd") { const kd = act.dataset.kind, amt = Number($("#dAmt_" + kd).value); if (!(amt > 0)) { toast("金額を入れてください"); return; } const dm = sMonth(cur, true); dm.detail = dm.detail || []; dm.detail.push({ id: uid(), kind: kd, cat: $("#dCat_" + kd).value, amt: Math.round(amt), memo: $("#dMemo_" + kd).value.trim() }); save(); renderADetail(); }
+  else if (a === "dDel") { const dm = sMonth(cur, true); dm.detail = (dm.detail || []).filter(x => x.id !== act.dataset.id); save(); renderADetail(); }
   else if (a === "letter") openLetter();
   else if (a === "title") { SM().showTitle = SM().showTitle === false; save(); renderAppB(); }
   else if (a === "single") { const b2 = SM().bocchi2; ask(`ひとりの家計簿にもどしますか？（${CH[b2.kind].name} は図鑑で待っています）`, () => { SM().zukan = SM().zukan || []; if (!SM().zukan.includes(b2.kind)) SM().zukan.push(b2.kind); delete SM().bocchi2; save(); renderSimple(); }); }
@@ -1541,6 +1569,9 @@ function sampleSimple(){
 function applyMode(){
   const app = isApp();
   document.body.classList.toggle("app", app);
+  document.body.classList.toggle("detail", db.mode === "detail");
+  const nd = $("#navDetail"); if (nd) nd.hidden = db.mode !== "detail";
+  if (db.mode !== "detail" && appPage === "aDetail") appPage = "aHome";
   [...$("#modeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.md === db.mode));
   document.querySelectorAll("[data-md2]").forEach(b => b.classList.toggle("on", b.dataset.md2 === db.mode));
   document.querySelectorAll("#tabs button[data-mode]").forEach(b => b.hidden = b.dataset.mode !== db.mode);
@@ -1582,7 +1613,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-9f92792c";
+  const VER = "2026.12.01-a79b4e9d";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
