@@ -1360,10 +1360,15 @@ function yearHTML(){
     inc += i; exp += e; inv += v; if (d.assets != null) assets = d.assets;
     return `<div><span>${Number(m.slice(5))}月</span><b>${i ? yen(i) : "—"}</b><b>${yen(e)}</b><b>${yen(v)}</b></div>`; }).join("");
   const left = inc - exp - inv;
+  const data = []; for (let mo = 1; mo <= 12; mo++) { const m = y + "-" + String(mo).padStart(2, "0"), d = ms[m]; data.push(d && hasRec(d) ? [d.income || 0, (cashUsed(d) || 0) + cardTotal(d), d.invest || 0] : null); }
+  const mx = Math.max(1, ...data.filter(Boolean).flat()), H = 110, W = 340, cw = W / 12, bw = 7;
+  const bars = data.map((v, i) => { const x0 = i * cw + (cw - bw * 3 - 2) / 2; return (v ? [["#2f86d6", v[0]], ["#f08a24", v[1]], ["#3aa76d", v[2]]].map(([c, n], j) => { const h = Math.max(n ? 2 : 0, n / mx * H); return `<rect x="${x0 + j * (bw + 1)}" y="${H - h + 6}" width="${bw}" height="${h}" rx="2" fill="${c}"/>`; }).join("") : `<rect x="${i * cw + cw / 2 - 3}" y="${H + 4}" width="6" height="2" rx="1" fill="#9aa8b8" opacity=".5"/>`) + `<text x="${i * cw + cw / 2}" y="${H + 22}" text-anchor="middle" font-size="11" style="fill:var(--sub)">${i + 1}</text>`; }).join("");
+  const chart = `<div class="a-card"><p class="a-title">月ごとのグラフ</p><svg viewBox="0 0 ${W} ${H + 28}" width="100%" role="img" aria-label="月ごとの収入・使った額・積立のグラフ"><path d="M0 ${H + 6} H${W}" stroke="var(--line)" stroke-width="1.5"/>${bars}</svg>
+   <div class="a-small" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2f86d6"></i> 収入</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f08a24"></i> 使った</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#3aa76d"></i> 積立</span></div></div>`;
   return `<div class="a-card"><p class="a-title">${y}年の合計（${rows.length}か月ぶん）</p>
    <div class="a-list"><div><span>収入</span><b>${yen(inc)}</b></div><div><span>使ったお金</span><b>${yen(exp)}</b></div><div><span>積み立て</span><b>${yen(inv)}</b></div><div><span>残ったお金</span><b class="${left >= 0 ? "pos" : "neg"}">${yen(left)}</b></div>${assets != null ? `<div><span>いまの資産</span><b>${yen(assets)}</b></div>` : ""}</div>
    <div class="a-small" style="margin-top:6px">1か月の平均　収入 ${yen(inc / rows.length)}／使った ${yen(exp / rows.length)}／積立 ${yen(inv / rows.length)}</div></div>
-   <div class="a-card"><p class="a-title">月ごとの一覧</p><div class="a-ym a-ymh"><span>月</span><b>収入</b><b>使った</b><b>積立</b></div>${lines.replace(/<div>/g, '<div class="a-ym">')}</div>`;
+   ${chart}<div class="a-card"><p class="a-title">月ごとの一覧</p><div class="a-ym a-ymh"><span>月</span><b>収入</b><b>使った</b><b>積立</b></div>${lines.replace(/<div>/g, '<div class="a-ym">')}</div>`;
 }
 function renderARec(){
   const el = $("#aRecBox"), d = sMonth(cur, false), n = REC_STEPS.length;
@@ -1577,7 +1582,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-2759d45a";
+  const VER = "2026.12.01-9f92792c";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
