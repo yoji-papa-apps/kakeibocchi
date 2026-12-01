@@ -210,6 +210,36 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 .grid>*{min-width:0}
 @media (max-width:820px){table.ck td.nm{white-space:normal;font-size:13px;line-height:1.35}table.ck .old{display:none}.ckb{width:34px}}
 @media (max-width:820px){.g2,.g3{grid-template-columns:1fr} header,nav,main{padding-left:16px;padding-right:16px}}
+/* 通常画面をスマホで見やすく：下にタブ・大きめの文字とボタン・表は横にスクロール */
+@media (max-width:640px){
+ body:not(.app){font-size:16px}
+ body:not(.app) main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ body:not(.app) #tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:nowrap;gap:0;overflow-x:auto;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ body:not(.app) #tabs::-webkit-scrollbar{display:none}
+ body:not(.app) #tabs button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 8px;border-radius:12px;white-space:nowrap;box-shadow:none}
+ body:not(.app) #tabs button[hidden]{display:none}
+ body:not(.app) #tabs button{font-size:0;min-width:0}
+ body:not(.app) #tabs button::after{font-size:12px;line-height:1.2}
+ body:not(.app) #tabs [data-t="input"]::after{content:"入力"}
+ body:not(.app) #tabs [data-t="month"]::after{content:"まとめ"}
+ body:not(.app) #tabs [data-t="kids"]::after{content:"子ども"}
+ body:not(.app) #tabs [data-t="fixed"]::after{content:"固定費"}
+ body:not(.app) #tabs [data-t="sim"]::after{content:"積立"}
+ body:not(.app) #tabs [data-t="data"]::after{content:"保存"}
+ body:not(.app) #tabs button::before{font-size:21px;line-height:1.1}
+ body:not(.app) #tabs button.on{background:var(--chip);box-shadow:none;color:var(--accent)}
+ body:not(.app) #tabs [data-t="input"]::before{content:"✏️"}
+ body:not(.app) #tabs [data-t="month"]::before{content:"📊"}
+ body:not(.app) #tabs [data-t="kids"]::before{content:"👶"}
+ body:not(.app) #tabs [data-t="fixed"]::before{content:"🔧"}
+ body:not(.app) #tabs [data-t="sim"]::before{content:"📈"}
+ body:not(.app) #tabs [data-t="data"]::before{content:"💾"}
+ body:not(.app) input,body:not(.app) select,body:not(.app) textarea{font-size:16px;min-height:44px}
+ body:not(.app) .btn{min-height:44px}
+ body:not(.app) main section table:not(.ck){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ body:not(.app) .card{padding:14px}
+ body:not(.app) header{padding-top:10px;padding-bottom:6px}
+}
 </style>
 </head>
 <body>
@@ -374,7 +404,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
   <div class="grid g2" style="margin-top:16px">
     <div class="card">
       <h2>画面の形</h2>
-      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="normal">通常（パソコン向け）</button></div>
+      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="normal">通常</button></div>
     </div>
     <div class="card">
       <h2>保存ファイル（バックアップ）</h2>
@@ -497,7 +527,7 @@ function rowHTML(x, withKind){
 }
 function renderRecent(){
   const r = [...db.items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
-  $("#recent").innerHTML = r.length ? r.map(x => rowHTML(x, false)).join("") : `<tr><td colspan="6" class="empty">まだ記録がありません。左から入れてみましょう。</td></tr>`;
+  $("#recent").innerHTML = r.length ? r.map(x => rowHTML(x, false)).join("") : `<tr><td colspan="6" class="empty">まだ記録がありません。上のフォームから入れてみましょう。</td></tr>`;
 }
 
 // ---------- 今月 ----------
@@ -1465,7 +1495,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-a884198d";
+  const VER = "2026.12.01-66d3c5d2";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
