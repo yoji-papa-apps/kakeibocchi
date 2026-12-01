@@ -1,6 +1,6 @@
 // 家計ぼっち：オフラインでも開けるようにする係。
 // 自分のサイトのファイルを、スマホの中にしまっておくだけです。記録（家計のデータ）は扱いません。
-const CACHE = "kakeibocchi-2026.12.01-ca960c89";
+const CACHE = "kakeibocchi-2026.12.01-2759d45a";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "privacy.html", "apple-touch-icon.png", "favicon-64.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
