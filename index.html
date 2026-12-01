@@ -117,6 +117,12 @@ svg text{fill:var(--sub)}svg text:not([font-size]){font-size:14px}
 @keyframes t-stomp{0%{transform:none}30%{transform:translateY(-58px) rotate(-10deg)}55%{transform:scale(1.28,.7)}65%{transform:scale(.9,1.1)}78%{transform:translateY(-12px) rotate(8deg)}100%{transform:none}}
 @keyframes t-float{0%,100%{transform:none}30%{transform:translateY(-20px) rotate(-5deg)}60%{transform:translateY(-16px) rotate(5deg)}}
 @keyframes t-warp{0%{transform:none;opacity:1}20%{transform:translateX(-38px) rotate(-200deg)}40%{transform:translateX(38px) rotate(160deg) scale(1.15)}60%{transform:rotate(540deg) scale(.1);opacity:.2}75%{transform:scale(1.3);opacity:1}100%{transform:none;opacity:1}}
+.a-room.editing{outline:3px dashed var(--accent);outline-offset:3px;border-radius:14px}
+.a-room.editing svg.room{touch-action:none;-webkit-user-select:none;user-select:none}
+.a-room.editing .tapme{pointer-events:none}
+.a-room.editing svg text[data-item]{-webkit-user-select:none;user-select:none}
+.a-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.a-chip{font-size:26px;padding:6px 14px;min-height:48px}
 svg.room.rshake{animation:rshake .4s ease}
 @keyframes rshake{0%,100%{transform:none}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
 svg text.fx{transform-box:fill-box;transform-origin:50% 50%;animation:fxfly 1.05s ease-out forwards;pointer-events:none}
@@ -874,7 +880,18 @@ function bocchiInner(k, opt){
   return s;
 }
 // ---------- 部屋 ----------
-const ROOM_ITEMS = [[1,"🪴",30,214,52],[3,"🧶",298,220,34],[7,"rug"],[14,"🖼️",42,92,56],[21,"📚",76,220,42],[30,"🕰️",160,42,34],[45,"🧸",258,218,42],[60,"garland"],[75,"💡",28,154,40],[150,"🎵",258,122,32],[200,"🏮",100,54,32],[365,"🎂",222,200,34]];
+const ROOM_ITEMS = [
+  [1,"🪴",30,214,52,"f"],[2,"🌵",180,224,34,"f"],[3,"🧶",298,220,34,"f"],[5,"🪑",60,198,38,"f"],[7,"rug"],
+  [9,"🐠",200,198,30,"f"],[12,"🍵",120,226,26,"f"],[14,"🖼️",42,92,56,"w"],[18,"🧺",250,198,36,"f"],
+  [21,"📚",76,220,42,"f"],[25,"🕯️",290,192,26,"f"],[30,"🕰️",160,42,34,"w"],[35,"🎀",200,66,26,"w"],
+  [40,"🌻",16,196,34,"f"],[45,"🧸",258,218,42,"f"],[55,"🎨",62,142,32,"w"],[60,"garland"],
+  [65,"🪞",300,142,40,"w"],[75,"💡",28,154,40,"w"],[90,"🛋️",120,206,52,"f"],[110,"🔔",130,72,26,"w"],
+  [130,"🐈",190,206,36,"f"],[150,"🎵",258,122,32,"w"],[160,"🌙",190,140,26,"w"],[180,"🎈",62,44,30,"w"],
+  [200,"🏮",100,54,32,"w"],[250,"🎁",150,226,30,"f"],[365,"🎂",222,200,34,"f"]
+];
+let roomEdit = false, roomSel = null;
+const roomPos = it => { const l = (SM().room || {})[it[1]]; if (l === null) return null; return l || [it[2], it[3], 1]; };
+const roomClamp = (it, x, y) => [Math.max(10, Math.min(310, x)), it[5] === "f" ? Math.max(186, Math.min(228, y)) : Math.max(34, Math.min(172, y))];
 const SPECIAL = { kitsune:["🔍","📖","🍂"], obake:["🕯️","🎈","💌"], pengin:["🧊","🐟","❄️"], robo:["🔧","🔩","🛰️"], neko:["🐟","🧶","🌙"], kino:["🌼","🌷","🌸"], kumo:["☂️","🌈","🪁"], moji:["あ","家","福"], kuma:["🍯","🍪","🍰"], uchu:["🔭","🌍","🛸"] };
 const SPECIAL_AT = [10, 50, 100];
 const ITEM_STEPS = [...new Set([...ROOM_ITEMS.map(x => x[0]), ...SPECIAL_AT])].sort((a, b) => a - b);
@@ -894,7 +911,9 @@ function roomSVG(main, opt){
   ROOM_ITEMS.forEach(it => { if (days < it[0]) return;
     if (it[1] === "rug") s += `<ellipse cx="160" cy="204" rx="92" ry="16" fill="#a8d4f5" opacity=".6"/>`;
     else if (it[1] === "garland") s += `<path d="M10 14 Q90 34 160 14 Q230 34 310 14" stroke="#c9a" fill="none" stroke-width="1.5"/>` + [30,60,90,130,190,230,260,290].map((x, i) => `<path d="M${x-6} ${18 + (i % 2) * 3} l6 12 l6 -12Z" fill="${["#f4a3a3","#ffd36b","#9fd4a6","#9cc3f0"][i % 4]}"/>`).join("");
-    else s += emo(it[1], it[2], it[3], it[4]); });
+    else { const L = roomPos(it); if (L) { const z = it[4] * L[2];
+      if (opt.edit && roomSel === it[1]) s += `<circle cx="${L[0]}" cy="${L[1] - z * 0.35}" r="${z * 0.72}" fill="rgba(47,134,214,.12)" stroke="#2f86d6" stroke-width="2" stroke-dasharray="5 3"/>`;
+      s += `<text data-item="${it[1]}" x="${L[0]}" y="${L[1]}" font-size="${z}" text-anchor="middle" style="fill:initial${opt.edit ? ";cursor:grab" : ""}">${it[1]}</text>`; } } });
   opt.kinds.forEach((k, idx) => { SPECIAL[k].forEach((e, i) => { if (days < SPECIAL_AT[i]) return;
     const two = opt.kinds.length > 1, x = two ? (idx ? 168 : 98) + i * 22 : 112 + i * 32, y = 224 - (i % 2) * 4;
     if (k === "moji") s += `<g transform="translate(${idx ? 200 + i * 20 : 92 + i * 22} ${118 - i * 30})"><rect x="-12" y="-18" width="24" height="34" rx="2" fill="#fffaf0" stroke="#c9b48a"/><text x="0" y="6" font-size="17" text-anchor="middle" style="fill:#222" font-family="serif">${e}</text></g>`;
@@ -1253,7 +1272,30 @@ const REC_STEPS = [
   { key: "assets", q: "今の資産の合計は？", hint: "貯金＋投資。わかる範囲でOK（称号がつきます）" }
 ];
 function monthBar(){ const [y, mo] = cur.split("-"); return `<div class="a-month"><button class="a-mv" data-amv="-1" aria-label="前の月">◀</button><b>${y}年${Number(mo)}月</b><button class="a-mv" data-amv="1" aria-label="次の月">▶</button></div>`; }
-function appGo(p){
+let roomDrag = null;
+document.addEventListener("pointerdown", e => {
+  if (!roomEdit) return; const t = e.target.closest && e.target.closest("text[data-item]"); if (!t) return;
+  const id = t.dataset.item, it = ROOM_ITEMS.find(x => x[1] === id); if (!it) return;
+  const L = roomPos(it); roomDrag = { t, svg: t.ownerSVGElement, id, it, s: L ? L[2] : 1, moved: false, sx: e.clientX, sy: e.clientY, x: L[0], y: L[1] };
+  try { t.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+}, true);
+document.addEventListener("pointermove", e => {
+  const d = roomDrag; if (!d) return;
+  if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
+  d.moved = true; const pt = d.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(d.svg.getScreenCTM().inverse()), z = d.it[4] * d.s;
+  const [x, y] = roomClamp(d.it, q.x, q.y + z * 0.35); d.x = x; d.y = y; d.t.setAttribute("x", x); d.t.setAttribute("y", y);
+  e.preventDefault();
+}, true);
+const roomDragEnd = () => {
+  const d = roomDrag; if (!d) return; roomDrag = null;
+  roomSel = d.id; if (d.moved) { SM().room = SM().room || {}; SM().room[d.id] = [d.x, d.y, d.s]; save(); }
+  renderAHome();
+};
+document.addEventListener("pointerup", roomDragEnd, true);
+document.addEventListener("pointercancel", roomDragEnd, true);
+function appGo(p){ if (p !== "aHome") { roomEdit = false; roomSel = null; }
   appPage = p;
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("on", s.id === p));
   document.querySelectorAll("#bnav button").forEach(b => b.classList.toggle("on", b.dataset.ap === p));
@@ -1273,7 +1315,21 @@ function homeRoom(){
   let visitor = null;
   if (!b2 && p !== "late" && di % 5 === 2) { const met = (SM().zukan || []).filter(x => x !== k), pool = met.length ? met : Object.keys(CH).filter(x => x !== k); visitor = pool[(di / 5 | 0) % pool.length]; }
   const main = b2 ? placeB(k, 18, 52, 140, opt) + placeB(b2.kind, 162, 52, 140, opt) : placeB(k, 80, 38, 160, opt) + (visitor ? placeB(visitor, 236, 112, 80, { hat: opt.hat, eyes: opt.eyes }) : "");
-  return { svg: roomSVG(main, { period: p, days: recDays(), season: se, kinds: b2 ? [k, b2.kind] : [k] }), visitor, p, se };
+  return { svg: roomSVG(main, { period: p, days: recDays(), season: se, edit: roomEdit, kinds: b2 ? [k, b2.kind] : [k] }), visitor, p, se };
+}
+function roomEditHTML(svg){
+  const days = recDays(), R = SM().room || {};
+  const have = ROOM_ITEMS.filter(it => it[1] !== "rug" && it[1] !== "garland" && days >= it[0]);
+  const stored = have.filter(it => R[it[1]] === null);
+  const sel = roomSel && have.find(it => it[1] === roomSel && R[it[1]] !== null);
+  const next = ROOM_ITEMS.filter(it => it[1] !== "rug" && it[1] !== "garland" && it[0] > days).sort((a, b) => a[0] - b[0])[0];
+  return `<div class="a-room editing">${svg}</div>
+   <div class="a-small">${sel ? `${sel[1]} を選んでいます。ドラッグで動かせます` : "小物をさわって、指で好きな場所へ動かそう"}</div>
+   ${sel ? `<div class="a-tools"><button class="btn sub" data-act="roomSmall">ー 小さく</button><button class="btn sub" data-act="roomBig">＋ 大きく</button><button class="btn sub" data-act="roomStow">📦 しまう</button></div>` : ""}
+   ${stored.length ? `<div class="a-small" style="margin-top:12px">しまってある小物（さわると部屋に出ます）</div><div class="a-tools">${stored.map(it => `<button class="btn sub a-chip" data-act="roomPut" data-id="${it[1]}">${it[1]}</button>`).join("")}</div>` : ""}
+   <div class="a-small" style="margin-top:12px">${have.length}こ もっています${next ? `（次は あと${next[0] - days}日の記録で ${next[1]}）` : ""}</div>
+   <button class="btn big wide" data-act="roomDone" style="margin-top:8px">できた！</button>
+   <button class="btn sub wide" data-act="roomReset" style="margin-top:8px">もとの並びにもどす</button>`;
 }
 function renderAHome(){
   const el = $("#aHomeBox"), b = SM().bocchi;
@@ -1287,7 +1343,8 @@ function renderAHome(){
   const extra = se ? say(k, se.line) : PERIOD_LINE[p] ? say(k, PERIOD_LINE[p]) : "";
   const cu = cashUsed(d), ct = cardTotal(d), exp = (cu || 0) + ct, inc = d.income || 0, left = inc - exp - (d.invest || 0);
   const now = ym(today()), letter = new Date().getDate() >= 25 && cur === now;
-  el.innerHTML = `<div class="a-room">${svg}</div>${bub}${extra ? `<div class="a-small">${se ? "🎉" : p === "morning" ? "☀️" : p === "evening" ? "🌇" : "🌙"} ${esc(extra)}</div>` : ""}
+  if (roomEdit) { el.innerHTML = roomEditHTML(svg); return; }
+  el.innerHTML = `<div class="a-room">${svg}</div><button class="btn sub wide" data-act="roomEdit" style="margin-top:8px">🛋️ お部屋の模様がえ</button>${bub}${extra ? `<div class="a-small">${se ? "🎉" : p === "morning" ? "☀️" : p === "evening" ? "🌇" : "🌙"} ${esc(extra)}</div>` : ""}
    ${letter ? `<button class="a-banner" data-act="letter">📮 お手紙が届いています</button>` : ""}
    <div class="a-card">${monthBar()}<div class="a-lbl">今月残ったお金</div><div class="a-num ${left >= 0 ? "pos" : "neg"}">${inc ? yen(left) : "—"}</div>
    <div class="a-sub">${inc ? `収入 ${yen(inc)}　使った ${yen(exp)}　積立 ${yen(d.invest || 0)}` : "収入を入れると出ます"}</div></div>
@@ -1357,7 +1414,15 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-goquiz]")) { quiz = { mode: "q", step: 0, pts: {} }; qslot = 1; appGo("aBocchi"); renderBocchi(); return; }
   const act = e.target.closest("[data-act]"); if (!act) return;
   const a = act.dataset.act;
-  if (a === "letter") openLetter();
+  const roomSet = (id, fn) => { const it = ROOM_ITEMS.find(x => x[1] === id); if (!it) return; SM().room = SM().room || {}; const L = (roomPos(it) || [it[2], it[3], 1]).slice(); fn(L, it); SM().room[id] = L; save(); renderAHome(); };
+  if (a === "roomEdit") { roomEdit = true; roomSel = null; renderAHome(); }
+  else if (a === "roomDone") { roomEdit = false; roomSel = null; renderAHome(); toast("お部屋を保存しました"); }
+  else if (a === "roomReset") ask("小物を、はじめの並びにもどしますか？", () => { SM().room = {}; roomSel = null; save(); renderAHome(); });
+  else if (a === "roomBig" && roomSel) roomSet(roomSel, L => { L[2] = Math.min(2, +(L[2] + 0.25).toFixed(2)); });
+  else if (a === "roomSmall" && roomSel) roomSet(roomSel, L => { L[2] = Math.max(0.5, +(L[2] - 0.25).toFixed(2)); });
+  else if (a === "roomStow" && roomSel) { SM().room = SM().room || {}; SM().room[roomSel] = null; roomSel = null; save(); renderAHome(); }
+  else if (a === "roomPut") { const id = act.dataset.id, it = ROOM_ITEMS.find(x => x[1] === id); if (it) { SM().room[id] = [it[2], it[3], 1]; roomSel = id; save(); renderAHome(); } }
+  else if (a === "letter") openLetter();
   else if (a === "title") { SM().showTitle = SM().showTitle === false; save(); renderAppB(); }
   else if (a === "single") { const b2 = SM().bocchi2; ask(`ひとりの家計簿にもどしますか？（${CH[b2.kind].name} は図鑑で待っています）`, () => { SM().zukan = SM().zukan || []; if (!SM().zukan.includes(b2.kind)) SM().zukan.push(b2.kind); delete SM().bocchi2; save(); renderSimple(); }); }
   else if (a === "addcard") { const n = $("#aCardName").value.trim(); if (!n) { toast("カードの名前を入れてください"); return; } SM().cards.push({ id: uid(), name: n }); save(); renderARec(); }
@@ -1495,7 +1560,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-66d3c5d2";
+  const VER = "2026.12.01-ca960c89";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
