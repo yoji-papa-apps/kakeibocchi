@@ -486,7 +486,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 const KEY = "yurufire-kakeibo-v1";
 const CATS = {
   exp: ["食費","日用品","子ども","住まい","水道・光熱","通信","保険","車・交通","医療","教育・習い事","趣味・娯楽","交際費","その他"],
-  inc: ["給与","児童手当","副業","その他"]
+  inc: ["給与","副業","その他"]
 };
 const FIXED_HINT = ["住まい","水道・光熱","通信","保険"];
 const RATES = [0.09, 0.105, 0.12];
@@ -499,15 +499,15 @@ const ym = d => d.slice(0, 7);
 
 const CK_GROUPS = [["mamoru", "守る"], ["toushi", "投資"], ["setsuyaku", "節約"]];
 const CK_DEFAULT = {
-  mamoru: ["生活防衛資金が生活費の3か月分ある（目安は3〜6か月）","保険の保障がだぶっていないか確かめた","クレカは一括払いだけ（リボなし）","借金・分割払いがない","貯める口座と使う口座を分けた","クレカの明細に身に覚えのない請求がない","SNSのもうけ話・個人名義の口座への振込には乗らない","パスワードを使い回していない","家族とお金の話をした","もしもの時の口座を家族が分かる"],
-  toushi: ["今月も積み立てた","給料日に先取りで投資した","新NISAを使っている","iDeCoを調べた・使っている","手数料の安い投資信託を選んだ","いろいろな国・資産に分けている（分散）","下がっても売らなかった（長く続ける）","臨時収入の一部を投資に回した","お金の勉強を15分した","資産の合計を記録した"],
-  setsuyaku: ["スマホを格安SIMにした","サブスクを見直した","電気・ガスの会社を見直した","光熱費をクレカで払う","ふるさと納税をした","水筒を持っていく","コンビニに寄らなかった","買い物リストを作ってから買った","外食は週1回まで","ポイントをためて使った"]
+  mamoru: ["生活防衛資金が生活費の3か月分ある（目安は3〜6か月）","保険の保障がだぶっていないか確かめた","火災保険・自動車保険を、更新のたびに見くらべた","クレカは一括払いだけ（リボなし）","借金・分割払いがない","貯める口座と使う口座を分けた","クレカの明細に身に覚えのない請求がない","SNSのもうけ話・個人名義の口座への振込には乗らない","パスワードを使い回していない","家族とお金の話をした","もしもの時の口座を家族が分かる"],
+  toushi: ["今月も積み立てた","給料日に先取りで投資した","新NISAを使っている","iDeCoを調べた・使っている","手数料の安い投資信託を選んだ","いろいろな国・資産に分けている（分散）","下がっても売らなかった（長く続ける）","臨時収入の一部を投資に回した","お金の勉強を15分した","資産の合計を記録した","見直しで浮いたお金を、積み立てに回した"],
+  setsuyaku: ["スマホを格安SIMにした","サブスクを見直した","電気・ガスの会社を見直した","光熱費をクレカで払う","ふるさと納税をした","水筒を持っていく","コンビニに寄らなかった","買い物リストを作ってから買った","外食は週1回まで","ポイントをためて使った","ネット回線・スマホ代を見直した","家賃・住宅ローンの金利を見直した","車の維持費（保険・駐車場・ガソリン）を見直した","使っていない会員・アプリを解約した"]
 };
 function defaultChecks(){ const a = []; CK_GROUPS.forEach(([g]) => CK_DEFAULT[g].forEach(n => a.push({ id: g + "_" + a.length, g, name: n }))); return a; }
 let db = { mode: "app", simple: { months: {}, cards: [], checks: defaultChecks() }, items: [], fixed: [], names: ["家族全体","パパ","ママ","子ども1","子ども2","子ども3","子ども4"], theme: "auto" };
 let storageOK = true;
 function load(){ try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){ storageOK = false; } fixSimple(); }
-function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.mode || db.mode === "simple") db.mode = "app"; if (db.mode === "normal") db.mode = "detail"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
+function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.simple.ckFix) { db.simple.ckFix = 1; const NEWCK = {"mamoru": ["火災保険・自動車保険を、更新のたびに見くらべた"], "toushi": ["見直しで浮いたお金を、積み立てに回した"], "setsuyaku": ["ネット回線・スマホ代を見直した", "家賃・住宅ローンの金利を見直した", "車の維持費（保険・駐車場・ガソリン）を見直した", "使っていない会員・アプリを解約した"]}; Object.keys(NEWCK).forEach(g => NEWCK[g].forEach(n => { if (!db.simple.checks.some(c => c.name === n)) db.simple.checks.push({ id: g + "_fx" + Math.random().toString(36).slice(2, 7), g, name: n }); })); } if (!db.mode || db.mode === "simple") db.mode = "app"; if (db.mode === "normal") db.mode = "detail"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ storageOK = false; toast("このブラウザでは保存できません。保存ファイルに書き出してください。"); } }
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
 function ask(msg, yes){ const d = $("#askDlg"); $("#askMsg").textContent = msg; d.showModal(); $("#askYes").onclick = () => { d.close(); yes(); }; $("#askNo").onclick = () => d.close(); }
@@ -637,7 +637,6 @@ function addSample(){
   for (let k = -5; k <= 0; k++) {
     const m = shift(ym(today()), k), d = n => m + "-" + String(n).padStart(2, "0");
     db.items.push({ id: uid(), date: d(25), kind: "inc", amt: 300000, cat: "給与", who: 1, memo: "見本" });
-    if ([-4, -2, 0].includes(k)) db.items.push({ id: uid(), date: d(10), kind: "inc", amt: 80000, cat: "児童手当", who: 0, memo: "見本（2か月分）" });
     [[3, "食費", 18000, 24000, 0], [11, "食費", 15000, 22000, 0], [19, "食費", 16000, 23000, 0], [5, "日用品", 6000, 11000, 0], [27, "住まい", 72000, 72000, 0],
      [20, "水道・光熱", 21000, 29000, 0], [21, "通信", 13800, 13800, 0], [22, "保険", 18000, 18000, 0], [8, "教育・習い事", 6000, 6000, 3], [8, "教育・習い事", 5500, 5500, 4],
      [14, "子ども", 2000, 6000, 5], [16, "子ども", 1500, 5000, 6], [24, "趣味・娯楽", 3000, 9000, 0], [12, "車・交通", 7000, 12000, 0]]
@@ -1613,7 +1612,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.01-a79b4e9d";
+  const VER = "2026.12.01-b33740b1";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
