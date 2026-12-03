@@ -144,7 +144,8 @@ body.app #data .grid{grid-template-columns:1fr}
 #bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 #bnav[hidden],#tabs[hidden]{display:none}
 body.detail #bnav{grid-template-columns:repeat(6,1fr)}
-body.detail #bnav button{font-size:12.5px}
+body.detail #bnav button{font-size:12.5px;white-space:nowrap;padding-left:0;padding-right:0}
+@media (max-width:370px){body.detail #bnav button{font-size:11px;letter-spacing:-.03em}}
 #bnav button[hidden]{display:none}
 #bnav button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;cursor:pointer}
 #bnav button i{font-style:normal;font-size:22px;line-height:1.1}
@@ -256,7 +257,6 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <body>
 <header>
   <h1>家計<span>ぼっち</span><small style="font-size:11px;color:var(--sub);font-weight:600;margin-left:8px">ゆるFIRE研究所</small></h1>
-  <div class="seg modeSeg" id="modeSeg" title="表示の切りかえ"><button data-md="app">シンプル</button><button data-md="detail">詳細</button></div>
   <button class="safe" id="safeBtn" title="このアプリの安全の仕組み">🔒 <b>外と通信しません</b>・データはこの端末の中だけ</button>
 </header>
 <nav id="tabs">
@@ -414,10 +414,6 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <section id="data">
   <div class="grid g2" style="margin-top:16px">
     <div class="card">
-      <h2>画面の形</h2>
-      <div class="seg"><button data-md2="app">シンプル</button><button data-md2="detail">詳細（内訳を入れる）</button></div>
-    </div>
-    <div class="card">
       <h2>保存ファイル（バックアップ）</h2>
       <p class="muted">データはこの端末のブラウザの中だけにあります。ブラウザの履歴を消すと消えることがあるので、ときどき書き出してください。書き出したファイルは人に送らないでください。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -463,7 +459,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <section id="aCheck"><div id="aCheckBox"></div></section>
 <section id="aBocchi"><div id="appBox"></div></section>
 </main>
-<nav id="bnav" hidden><button data-ap="aHome"><i>🏠</i>ホーム</button><button data-ap="aRec"><i>✏️</i>記録</button><button data-ap="aDetail" id="navDetail" hidden><i>🧾</i>内訳</button><button data-ap="aCheck"><i>✅</i>チェック</button><button data-ap="aBocchi"><i>🐾</i>ぼっち</button><button data-ap="data"><i>⚙️</i>設定</button></nav>
+<nav id="bnav" hidden><button data-ap="aHome"><i>🏠</i>ホーム</button><button data-ap="aRec"><i>✏️</i>記録</button><button data-ap="aDetail" id="navDetail"><i>🧾</i>内訳</button><button data-ap="aCheck"><i>✅</i>チェック</button><button data-ap="aBocchi"><i>🐾</i>ぼっち</button><button data-ap="data"><i>⚙️</i>設定</button></nav>
 
 <dialog id="safeDlg">
   <h3>🔒 このアプリの安全の仕組み</h3>
@@ -507,7 +503,7 @@ function defaultChecks(){ const a = []; CK_GROUPS.forEach(([g]) => CK_DEFAULT[g]
 let db = { mode: "app", simple: { months: {}, cards: [], checks: defaultChecks() }, items: [], fixed: [], names: ["家族全体","パパ","ママ","子ども1","子ども2","子ども3","子ども4"], theme: "auto" };
 let storageOK = true;
 function load(){ try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){ storageOK = false; } fixSimple(); }
-function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.simple.ckFix) { db.simple.ckFix = 1; const NEWCK = {"mamoru": ["火災保険・自動車保険を、更新のたびに見くらべた"], "toushi": ["見直しで浮いたお金を、積み立てに回した"], "setsuyaku": ["ネット回線・スマホ代を見直した", "家賃・住宅ローンの金利を見直した", "車の維持費（保険・駐車場・ガソリン）を見直した", "使っていない会員・アプリを解約した"]}; Object.keys(NEWCK).forEach(g => NEWCK[g].forEach(n => { if (!db.simple.checks.some(c => c.name === n)) db.simple.checks.push({ id: g + "_fx" + Math.random().toString(36).slice(2, 7), g, name: n }); })); } if (!db.mode || db.mode === "simple") db.mode = "app"; if (db.mode === "normal") db.mode = "detail"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
+function fixSimple(){ if (db.simple && db.simple.bocchi && !CH[db.simple.bocchi.kind]) delete db.simple.bocchi; db.simple = Object.assign({ months: {}, cards: [], checks: defaultChecks() }, db.simple || {}); if (!db.simple.ckFix) { db.simple.ckFix = 1; const NEWCK = {"mamoru": ["火災保険・自動車保険を、更新のたびに見くらべた"], "toushi": ["見直しで浮いたお金を、積み立てに回した"], "setsuyaku": ["ネット回線・スマホ代を見直した", "家賃・住宅ローンの金利を見直した", "車の維持費（保険・駐車場・ガソリン）を見直した", "使っていない会員・アプリを解約した"]}; Object.keys(NEWCK).forEach(g => NEWCK[g].forEach(n => { if (!db.simple.checks.some(c => c.name === n)) db.simple.checks.push({ id: g + "_fx" + Math.random().toString(36).slice(2, 7), g, name: n }); })); } db.mode = "detail"; if (!db.appIntro) { db.mode = "app"; db.appIntro = 1; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){ storageOK = false; toast("このブラウザでは保存できません。保存ファイルに書き出してください。"); } }
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2200); }
 function ask(msg, yes){ const d = $("#askDlg"); $("#askMsg").textContent = msg; d.showModal(); $("#askYes").onclick = () => { d.close(); yes(); }; $("#askNo").onclick = () => d.close(); }
@@ -1571,15 +1567,12 @@ function applyMode(){
   document.body.classList.toggle("detail", db.mode === "detail");
   const nd = $("#navDetail"); if (nd) nd.hidden = db.mode !== "detail";
   if (db.mode !== "detail" && appPage === "aDetail") appPage = "aHome";
-  [...$("#modeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.md === db.mode));
   document.querySelectorAll("[data-md2]").forEach(b => b.classList.toggle("on", b.dataset.md2 === db.mode));
   document.querySelectorAll("#tabs button[data-mode]").forEach(b => b.hidden = b.dataset.mode !== db.mode);
   $("#tabs").hidden = app; $("#bnav").hidden = !app;
   if (app) appGo(appPage); else go(db.mode === "simple" ? "simple" : "input");
   if (typeof bgmSync === "function") bgmSync();
 }
-$("#modeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; setMode(b.dataset.md); });
-document.addEventListener("click", e => { const b = e.target.closest("[data-md2]"); if (b) { setMode(b.dataset.md2); toast("画面を切りかえました"); } });
 
 // ---------- タブ ----------
 function go(t){ document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === t)); render(); }
@@ -1612,7 +1605,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.03-b33740b1";
+  const VER = "2026.12.03-baa4cf2f";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
