@@ -766,8 +766,10 @@ alien(){ const u=++U; return svg(`<defs>${G("l"+u,"#f3e8ff","#b79aea","#6e4fb0")
 const OK_ = "#222";
 const oEyes = (y, xl, xr, r=5) => `<circle cx="${xl}" cy="${y}" r="${r}" fill="${OK_}"/><circle cx="${xr}" cy="${y}" r="${r}" fill="${OK_}"/>`;
 const OB = {
-fox: () => `<path d="M52 98 L60 26 L96 66Z M148 98 L140 34 L104 66Z" fill="#E8823A"/><circle cx="100" cy="112" r="50" fill="#E8823A"/>
- ${oEyes(106,80,120,5.5)}<ellipse cx="100" cy="138" rx="32" ry="20" fill="#FCEFDF"/><ellipse cx="100" cy="128" rx="6" ry="4.5" fill="${OK_}"/>`,
+fox: () => `<path d="M40 118 L16 128 L36 132 L22 146 L48 142 L64 150 L72 122Z M160 118 L184 128 L164 132 L178 146 L152 142 L136 150 L128 122Z" fill="#FFF6EA"/>
+ <path d="M52 98 L60 26 L96 66Z M148 98 L140 34 L104 66Z" fill="#EA8A3A"/><ellipse cx="100" cy="114" rx="57" ry="48" fill="#EA8A3A"/><ellipse cx="100" cy="140" rx="33" ry="18" fill="#FFF6EA"/>
+ <path d="M63 112 Q74 100 85 112" transform="rotate(12 74 108)" stroke="#33200F" stroke-width="4.6" fill="none" stroke-linecap="round"/><path d="M115 112 Q126 100 137 112" transform="rotate(-12 126 108)" stroke="#33200F" stroke-width="4.6" fill="none" stroke-linecap="round"/>
+ <ellipse cx="100" cy="128" rx="6.5" ry="5" fill="#33200F"/>`,
 ghost: () => `<path d="M52 96 Q52 40 100 40 Q148 40 148 96 L148 158 L136 146 L124 158 L112 146 L100 158 L88 146 L76 158 L64 146 L52 158Z" fill="#ECE8F8" stroke="#c9c1e3" stroke-width="2" stroke-linejoin="round"/>
  ${oEyes(94,84,116,5.5)}<ellipse cx="100" cy="122" rx="7" ry="10" fill="#4A3F7A"/>`,
 peng: () => `<ellipse cx="100" cy="100" rx="52" ry="60" fill="#2D5A93"/><ellipse cx="100" cy="116" rx="40" ry="42" fill="#FFF4DC"/>
@@ -856,10 +858,13 @@ function season(d){
   return null;
 }
 // 目の位置 [左x, 右x, y, 横半径, 縦半径, まぶたの色, 線の色]
-const EYE = { fox:[80,120,106,6.5,6.5,"#E8823A","#222"], ghost:[84,116,94,6.5,6.5,"#ECE8F8","#222"], peng:[84,116,80,11,11,"#fff","#222"], robo:[80,120,88,8,8,"#253441","#6ADBCF"], cat:[82,118,114,9,11,"#26233A","#F1B53A"], kino:[88,112,122,5.5,5.5,"#F6E9C8","#222"], cloud:[86,114,114,5.5,5.5,"#BFDDF5","#222"], fude:[88,112,82,5,5,"#D3E2A4","#222"], bear:[80,120,96,6,6,"#9A6347","#222"], alien:[82,118,104,12,15,"#B49BE3","#222"] };
+const EYE = { fox:[74,126,108,12,8,"#EA8A3A","#222"], ghost:[84,116,94,6.5,6.5,"#ECE8F8","#222"], peng:[84,116,80,11,11,"#fff","#222"], robo:[80,120,88,8,8,"#253441","#6ADBCF"], cat:[82,118,114,9,11,"#26233A","#F1B53A"], kino:[88,112,122,5.5,5.5,"#F6E9C8","#222"], cloud:[86,114,114,5.5,5.5,"#BFDDF5","#222"], fude:[88,112,82,5,5,"#D3E2A4","#222"], bear:[80,120,96,6,6,"#9A6347","#222"], alien:[82,118,104,12,15,"#B49BE3","#222"] };
 // 帽子をのせる頭のてっぺん [x, y, 大きさ]
 const HEAD = { fox:[100,66,1], ghost:[100,46,1], peng:[100,44,1], robo:[100,48,1], cat:[100,66,1], kino:[100,46,.95], cloud:[104,68,.9], fude:[100,28,.7], bear:[100,60,1], alien:[100,62,1] };
 function eyesFX(art, mode){
+  if(art === "fox") return [74,126].map(x => `<ellipse cx="${x}" cy="108" rx="16" ry="10" fill="#EA8A3A"/>` + (mode === "sleepy"
+    ? `<path d="M${x-11} 107 Q${x} 105 ${x+11} 107" fill="none" stroke="#33200F" stroke-width="4.6" stroke-linecap="round"/><path d="M${x-5} ${108} A5 5 0 0 0 ${x+5} ${108}Z" fill="#33200F"/>`
+    : `<path d="M${x-11} 106 Q${x} 115 ${x+11} 106" stroke="#33200F" stroke-width="3.4" fill="none" stroke-linecap="round"/>`)).join("");
   const [xl, xr, y, rx, ry, lid, ln] = EYE[art];
   return [xl, xr].map(x => mode === "sleepy"
     ? `<path d="M${x-rx-1} ${y+1} A${rx+1} ${ry+1} 0 0 1 ${x+rx+1} ${y+1}Z" fill="${lid}"/><path d="M${x-rx} ${y+1} H${x+rx}" stroke="${ln}" stroke-width="2.4" stroke-linecap="round"/>`
@@ -1605,7 +1610,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.03-baa4cf2f";
+  const VER = "2026.12.03-e03093e6";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
