@@ -252,6 +252,15 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
  body:not(.app) .card{padding:14px}
  body:not(.app) header{padding-top:10px;padding-bottom:6px}
 }
+#gameDlg{width:min(460px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:12px;background:#222;color:#eee;--g-paper:#c4d67a}
+.g-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
+#gameCv{display:block;margin:0 auto;width:min(100%,max(220px,calc((100dvh - 270px)*.9)));aspect-ratio:9/10;image-rendering:pixelated;border:6px solid #555;border-radius:10px;touch-action:none;cursor:pointer;background:var(--g-paper);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#gamePick{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
+#gameDlg #gamePick button{background:var(--g-paper);border:3px solid #555;border-radius:6px;padding:2px;margin:0;min-height:0;min-width:0;cursor:pointer}
+#gameDlg #gamePick button.on{border-color:#fff}
+#gamePick canvas{display:block;width:100%;max-width:48px;margin:0 auto;aspect-ratio:1;image-rendering:pixelated}
+.g-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#gameDlg .g-row button,#gameDlg .g-top button{font:inherit;font-size:13px;background:#444;color:#eee;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -475,6 +484,7 @@ td.past .o{color:var(--teal)} td.past .x{color:var(--red)}
 <dialog id="askDlg"><p id="askMsg" style="margin:0 0 16px;font-weight:700"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sub" id="askNo">やめる</button><button class="btn" id="askYes">はい</button></div></dialog>
 <dialog id="letterDlg"><h3>📮 お手紙</h3><div id="letterBox"></div><div style="text-align:right;margin-top:12px"><button class="btn" id="letterClose">閉じる</button></div></dialog>
 <dialog id="cardDlg"><h3>結果カード</h3><div id="cardBox"></div><p class="muted">スマホ：画像を長押しして「写真に保存」。パソコン：下のボタンで保存できます。</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sub" id="cardDl">画像を保存</button><button class="btn" id="cardClose">閉じる</button></div></dialog>
+<dialog id="gameDlg" aria-label="ぼっちジャンプ"><div class="g-top"><span>🎮 ぼっちジャンプ</span><button type="button" id="gameClose">閉じる</button></div><canvas id="gameCv" width="540" height="600" aria-label="ゲーム画面。タップでジャンプ"></canvas><div id="gamePick"></div><div class="g-row"><button type="button" id="gameColor"></button><button type="button" id="gameSnd"></button></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1271,6 +1281,125 @@ function bgmSync(){
 $("#bgmSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; SM().bgm = b.dataset.bg === "on"; save(); bgmSync(); if (sndOn()) BGM.start(); });
 document.addEventListener("click", e => { if (sndOn() && e.target.closest("[data-ck]")) BGM.se("coin"); }, true);
 
+// ---------- ぼっちジャンプ（ワンタッチのゲーム） ----------
+const GAME = (() => {
+const HAND = {"fox": ["         #                  #         ", "         ##                ##         ", "         #.#              #.#         ", "        #.#.#            ##.#         ", "        #...#           #....#        ", "        #.#.##          #.#.##        ", "        #.....#        #.....#        ", "        #.#.#.##      #.#.#.##        ", "        #.......#    #.......#        ", "        #.#.#.#########.#.#.##        ", "        #...###........###...#        ", "        #.###.#.#.#.#.#.#.#.##        ", "       #.##................###        ", "       ##.#.#.#.#.#.#.#.#.#.###       ", "       #......................#       ", "       ##.#.#.#.#.#.#.#.#.#.#.#       ", "      #........................#      ", "      #....####...#....####...##      ", "      #..########....########..#      ", "      #..##....##.#..##....##.##      ", "    ##..........................#     ", " ###..#.#.#.#.#.#.#.#.#.#.#.#.##.###  ", "  ##..#..........####..........#.##   ", "    #.#.#.#.#...######....#.#.###     ", "   #..#..........####..........#.#    ", "  #....##.#.................#.#...#   ", " #######......................######  ", "        #.#.................##        ", "         ##................##         ", "           #..............#           ", "            #............#            ", "               ........               "], "bear": ["     ######                ######     ", "   ##......##            ##......##   ", "   ##.#.#.#.#            ##.#.#.#.#   ", "  #...####...############...####...#  ", "  #.##....###............###....#.##  ", "  #..#....##..###.........##....#..#  ", "  #.##....##..#...........##....#.##  ", "  #..#..##.#..............#.##..#..#  ", "  #.#.###.#.#..###...##..##.#.###.##  ", "   #...#....#.#...#.#..#.#....#...#   ", "   ##.#.#.#.#.#.#.#.#.##.##.#.#####   ", "     #......#.#....#....#.......#     ", "     ##.#.#.###.#.#.#.#.#.#.#.#.#     ", "     #..........................#     ", "    #.#.#..##...#.#.#.#..##...#.##    ", "    #.....#.##..........#.##.....#    ", "    #.#.#.####..#.#.#.#.####..#.##    ", "    #......##...######...##......#    ", "    #.#.#.....##......##....#.#.##    ", "    #........#...####...#........#    ", "     ##.#.#.#...######...##.#.#.#     ", "     #.....#.....####.....#.....#     ", "     ##.#.##......##......#.#.#.#     ", "      #....#....#.##.#....#....#      ", "       ##.##.....#..#.....#.#.#       ", "       #....#............#....#       ", "     #  ###.##..........#.#.##  #     ", "      ### #...##......##...# ###      ", "      #######.#.#######.########      ", "      ###..#################..###     ", "       ##..#################..######  ", "        #######..#####..###########   ", "           ####..#####..###   ###..   ", "             ############      ##..#  ", "                                  ##  ", "                                    # "]};
+const cv = $("#gameCv"), g = cv.getContext("2d");
+const gd = () => { const m = SM(); m.game = m.game || {}; m.game.best = m.game.best || {}; return m.game; };
+const THEMES = [["緑の液晶","#0f380f","#c4d67a"],["白黒","#111111","#f4f4f0"]];
+let INK = THEMES[0][1], PAPER = THEMES[0][2], kind = "moji", raf = 0;
+/* ---- 絵を2色のドット絵にする ---- */
+const load = s => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s); });
+async function dots(k, N){
+  const hand = HAND[CH[k].art];
+  if(hand) return { w:Math.max(...hand.map(r => r.length)), h:hand.length, p:hand.map(r => [...r].map(c => c === "#" ? 1 : c === "." ? 2 : 0)) };
+  const img = await load(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">${OB[CH[k].art]()}</svg>`);
+  const a = document.createElement("canvas"); a.width = a.height = 400; const x = a.getContext("2d", { willReadFrequently:true }); x.drawImage(img, 0, 0, 400, 400);
+  const d = x.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
+  for(let y = 0; y < 400; y++) for(let i = 0; i < 400; i++) if(d[(y*400+i)*4+3] > 80){ x0 = Math.min(x0,i); x1 = Math.max(x1,i); y0 = Math.min(y0,y); y1 = Math.max(y1,y); }
+  const S = Math.max(x1-x0+1, y1-y0+1), W = Math.max(1, Math.round((x1-x0+1)/S*N)), H = Math.max(1, Math.round((y1-y0+1)/S*N));
+  const cell = [];
+  for(let j = 0; j < H; j++){ cell.push([]); for(let i = 0; i < W; i++){
+    let n = 0, t = 0; const L = [];
+    for(let v = 0; v < 5; v++) for(let u = 0; u < 5; u++){ const px = Math.floor(x0 + (i+(u+.5)/5)*S/N), py = Math.floor(y0 + (j+(v+.5)/5)*S/N); t++; if(px < 400 && py < 400){ const p = (py*400+px)*4; if(d[p+3] > 100){ n++; L.push([(d[p]*.299+d[p+1]*.587+d[p+2]*.114)/255, d[p], d[p+1], d[p+2]]); } } }
+    if(n < t*.4){ cell[j].push(null); continue; }
+    const dark = L.filter(c => c[0] < .42);
+    if(dark.length > n*.2){ cell[j].push({ l:.2, dark:true, c:dark[0] }); continue; }
+    const m = [0,1,2,3].map(q => L.reduce((s,c) => s+c[q], 0)/L.length); cell[j].push({ l:m[0], dark:false, c:m });
+  } }
+  const at = (i,j) => (cell[j] && cell[j][i]) || null;
+  const out = cell.map((row,j) => row.map((c,i) => {
+    if(!c) return 0;
+    if(c.dark) return 1;
+    for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){ const o = at(i+u,j+v); if(!o) return 1; if(!o.dark && Math.hypot(o.c[1]-c.c[1], o.c[2]-c.c[2], o.c[3]-c.c[3]) > 80 && c.l < o.l) return 1; }
+    return 2;
+  }));
+  return { w:W, h:H, p:out };
+}
+function paint(ctx, s, x, y, z, flip){
+  for(let j = 0; j < s.h; j++) for(let i = 0; i < s.w; i++){ const v = s.p[j][i]; if(!v) continue; ctx.fillStyle = v === 1 ? INK : PAPER; ctx.fillRect((x+i)*z, (y+(flip ? s.h-1-j : j))*z, z, z); }
+}
+/* ---- 障害物（出費） ---- */
+const bm = rows => ({ w:rows[0].length, h:rows.length, p:rows.map(r => [...r].map(c => c === "#" ? 1 : c === "." ? 2 : 0)) });
+const OBS = [
+  { name:"請求書", s:bm(["#########","#.......#","#.#####.#","#.......#","#.#####.#","#.......#","#.###...#","#.......#","#.#####.#","#.......#","#.#.#.#.#","## # # ##"]) },
+  { name:"さいふ泥棒の岩", s:bm(["    ###    ","  ##...##  "," #.......# "," #..#....# ","#...##....#","#.....#...#","#.........#","###########"]) },
+  { name:"サボテン", s:bm(["   ###   ","   #.#   ","## #.#   ","#.##.# ##","#....# #.#","#### .##.#","   #....#","   #.####","   #.#   ","   #.#   ","   #.#   ","   #.#   ","   #.#   ","  #####  "]) }
+];
+OBS.forEach(o => { o.s.w = Math.max(...o.s.p.map(r => r.length)); });
+/* ---- 音 ---- */
+let ac;
+function beep(f, t, when = 0, f2){ if(SM().bgm === false) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state !== "running") ac.resume(); const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + when; o.type = "square"; o.frequency.setValueAtTime(f, n); if(f2) o.frequency.exponentialRampToValueAtTime(f2, n+t); v.gain.setValueAtTime(.05, n); v.gain.exponentialRampToValueAtTime(.001, n+t); o.connect(v).connect(ac.destination); o.start(n); o.stop(n+t); } catch(e){} }
+/* ---- ゲーム ---- */
+const Z = 3, W = 180, H = 200, GY = 164, PX = 22, V = 260, G = 800, BASE = 110;
+let hero, state = "title", y = 0, vy = 0, obs = [], score = 0, k = 1, scroll = 0, overAt = 0, flash = 0, newBest = false, next = 0;
+const bestOf = () => gd().best[kind] || 0;
+const setBest = n => { gd().best[kind] = n; save(); };
+function reset(){ y = 0; vy = 0; obs = []; score = 0; k = 1; next = 20; newBest = false; flash = 0; }
+function press(){
+  if(!hero) return;
+  if(state === "title" || (state === "over" && performance.now() - overAt > 600)){ reset(); state = "play"; beep(660,.08); beep(990,.1,.09); return; }
+  if(state === "play" && y === 0){ vy = V; beep(300,.12,0,720); }
+}
+function update(dt){
+  if(state !== "play") return;
+  const t = dt * k;                       // 成功するほど時間が速く流れる
+  if(y > 0 || vy > 0){ vy -= G*t; y += vy*t; if(y <= 0){ y = 0; vy = 0; } }
+  scroll += BASE*t; next -= BASE*t; flash = Math.max(0, flash - dt);
+  if(next <= 0){ const n = score < 3 ? Math.floor(Math.random()*2) : Math.floor(Math.random()*3); obs.push({ x:W+2, o:OBS[n], done:false }); next = 105 + Math.random()*85; }
+  const mid = PX + hero.w/2, hx0 = mid - 7, hx1 = mid + 7;
+  for(const b of obs){
+    b.x -= BASE*t;
+    if(b.x+2 < hx1 && b.x+b.o.s.w-2 > hx0 && y < b.o.s.h-3){ state = "over"; overAt = performance.now(); newBest = score > bestOf(); if(newBest) setBest(score); beep(220,.18); beep(165,.18,.18); beep(110,.4,.36); return; }
+    if(!b.done && b.x + b.o.s.w < hx0){ b.done = true; score++; k = Math.min(2.2, 1 + score*.045); beep(988,.06); beep(1319,.1,.06); if(score % 5 === 0){ flash = 1.2; beep(784,.08,.2); beep(1047,.16,.3); } }
+  }
+  obs = obs.filter(b => b.x > -20);
+}
+function text(s, x, y, size, align = "center"){ g.font = `bold ${size*Z}px ui-monospace,"Hiragino Kaku Gothic ProN",monospace`; g.textAlign = align; g.textBaseline = "middle"; g.fillStyle = INK; g.fillText(s, x*Z, y*Z); }
+function panel(x, y, w, h){ g.fillStyle = INK; g.fillRect(x*Z, y*Z, w*Z, h*Z); g.fillStyle = PAPER; g.fillRect((x+2)*Z, (y+2)*Z, (w-4)*Z, (h-4)*Z); }
+const rect = (x, y, w, h) => { g.fillStyle = INK; g.fillRect(Math.round(x)*Z, Math.round(y)*Z, w*Z, h*Z); };
+function draw(){
+  g.fillStyle = PAPER; g.fillRect(0, 0, cv.width, cv.height);
+  for(let i = 0; i < 3; i++){ const cx = ((i*83 + 40 - scroll*.18) % 230 + 230) % 230 - 30, cy = 44 + (i*29)%40; rect(cx+6,cy,12,1); rect(cx+2,cy+3,4,1); rect(cx+18,cy+3,5,1); rect(cx,cy+7,24,1); }
+  rect(0, GY, W, 2);
+  for(let i = 0; i < 14; i++){ const gx = ((i*17 - scroll) % 238 + 238) % 238 - 20; rect(gx, GY+6+(i*7)%18, 2+(i%3), 1); }
+  for(const b of obs) paint(g, b.o.s, Math.round(b.x), GY - b.o.s.h, Z);
+  if(hero){ const bob = state === "play" && y === 0 ? (Math.floor(scroll/9)%2) : 0; paint(g, hero, PX, Math.round(GY - hero.h - y - bob), Z, state === "over"); }
+  text("せいこう " + score + " 回", 6, 12, 10, "left"); text("さいこう " + Math.max(bestOf(), 0), W-6, 12, 10, "right");
+  text("はやさ " + "■".repeat(1 + Math.floor((k-1)/.24)), 6, 26, 8, "left");
+  if(flash > 0 && state === "play" && Math.floor(flash*8)%2 === 0) text("スピードアップ！", W/2, 62, 13);
+  if(state === "title"){ panel(14,48,152,66); text("ぼっちジャンプ", W/2, 66, 15); text(CH[kind].name + " でちょうせん", W/2, 85, 9); text("▶ 画面をタッチ", W/2, 101, 10); }
+  if(state === "over"){ panel(14,40,152,88); text("GAME OVER", W/2, 58, 17); text(score + " 回せいこう", W/2, 79, 13); text(newBest ? "★ 新きろく！ ★" : "さいこう " + bestOf() + " 回", W/2, 97, 10); if(performance.now() - overAt > 600) text("▶ タッチでもう一回", W/2, 114, 9); }
+}
+let last = 0;
+function loop(ts){ const dt = Math.min(.033, (ts - last)/1000 || 0); last = ts; for(let i = 0; i < 3; i++) update(dt/3); draw(); raf = requestAnimationFrame(loop); }
+const minis = {};
+const mini = async k => minis[k] || (minis[k] = await dots(k, 38));
+async function pickRender(){
+  const box = $("#gamePick"), list = [];
+  for(const key of Object.keys(CH)){
+    const s = await mini(key), b = document.createElement("button"); b.type = "button"; b.className = key === kind ? "on" : ""; b.setAttribute("aria-label", CH[key].name);
+    const c = document.createElement("canvas"); c.width = c.height = 40; paint(c.getContext("2d"), s, Math.floor((40-s.w)/2), Math.floor((40-s.h)/2), 1);
+    b.appendChild(c); b.onclick = () => { kind = key; hero = s; reset(); state = "title"; [...box.children].forEach(e => e.classList.toggle("on", e === b)); };
+    list.push(b);
+  }
+  box.replaceChildren(...list);
+}
+function look(){ const th = THEMES[gd().theme || 0]; INK = th[1]; PAPER = th[2]; $("#gameDlg").style.setProperty("--g-paper", PAPER); $("#gameColor").textContent = "色：" + th[0]; $("#gameSnd").textContent = "音：" + (SM().bgm !== false ? "オン" : "オフ"); }
+async function open(){
+  kind = (SM().bocchi && CH[SM().bocchi.kind]) ? SM().bocchi.kind : "moji";
+  look(); reset(); state = "title"; $("#gameDlg").showModal(); await pickRender(); hero = await mini(kind);
+  cancelAnimationFrame(raf); last = 0; if($("#gameDlg").open) raf = requestAnimationFrame(loop);
+}
+$("#gameDlg").addEventListener("close", () => { cancelAnimationFrame(raf); state = "title"; });
+$("#gameClose").addEventListener("click", () => $("#gameDlg").close());
+$("#gameColor").addEventListener("click", () => { gd().theme = 1 - (gd().theme || 0); save(); look(); pickRender(); });
+$("#gameSnd").addEventListener("click", () => { SM().bgm = SM().bgm === false; save(); look(); bgmSync(); if (sndOn()) BGM.start(); });
+cv.addEventListener("pointerdown", e => { e.preventDefault(); press(); });
+document.addEventListener("keydown", e => { if($("#gameDlg").open && e.code === "Space"){ e.preventDefault(); if(!e.repeat) press(); } });
+return { open };
+})();
+
 // ---------- 新しい画面（下に5つのボタン） ----------
 const isApp = () => db.mode === "app" || db.mode === "detail";
 let appPage = "aHome", recStep = 0, ckGroup = "mamoru", ckMore = {};
@@ -1446,6 +1575,7 @@ function renderAppB(){
      <p class="a-title" style="margin:4px 0">${CH[k].name}${b2 ? "　＆　" + CH[b2.kind].name : ""}</p>
      ${showT ? `<div class="a-sub">称号：${b2 ? `${esc(pnames()[0])} ${tl("assets")}／${esc(pnames()[1])} ${tl("assets2")}` : tl("assets")}</div>` : ""}
      <div class="a-sub">記録した日 ${days}日${nextItem ? `（あと${nextItem - days}日で部屋に小物）` : ""}</div></div>
+   <button class="btn big wide" data-act="game" style="margin-bottom:10px">🎮 ぼっちジャンプで遊ぶ</button>
    <div class="a-grid">
      <button data-act="letter">📮<b>お手紙</b></button>
      <button data-quiz="zukan">📖<b>図鑑</b></button>
@@ -1478,6 +1608,7 @@ document.addEventListener("click", e => {
   else if (a === "dAdd") { const kd = act.dataset.kind, amt = Number($("#dAmt_" + kd).value); if (!(amt > 0)) { toast("金額を入れてください"); return; } const dm = sMonth(cur, true); dm.detail = dm.detail || []; dm.detail.push({ id: uid(), kind: kd, cat: $("#dCat_" + kd).value, amt: Math.round(amt), memo: $("#dMemo_" + kd).value.trim() }); save(); renderADetail(); }
   else if (a === "dDel") { const dm = sMonth(cur, true); dm.detail = (dm.detail || []).filter(x => x.id !== act.dataset.id); save(); renderADetail(); }
   else if (a === "letter") openLetter();
+  else if (a === "game") GAME.open();
   else if (a === "title") { SM().showTitle = SM().showTitle === false; save(); renderAppB(); }
   else if (a === "single") { const b2 = SM().bocchi2; ask(`ひとりの家計簿にもどしますか？（${CH[b2.kind].name} は図鑑で待っています）`, () => { SM().zukan = SM().zukan || []; if (!SM().zukan.includes(b2.kind)) SM().zukan.push(b2.kind); delete SM().bocchi2; save(); renderSimple(); }); }
   else if (a === "addcard") { const n = $("#aCardName").value.trim(); if (!n) { toast("カードの名前を入れてください"); return; } SM().cards.push({ id: uid(), name: n }); save(); renderARec(); }
@@ -1615,7 +1746,7 @@ body:not(.app) #pwaBar{bottom:16px}
 <div id="pwaBar" hidden><div class="t" id="pwaMsg"></div><button class="go" id="pwaGo"></button><button class="x" id="pwaX" aria-label="閉じる">✕</button></div>
 <script>
 (function(){
-  const VER = "2026.12.03-25411937";
+  const VER = "2026.12.04-732c9eae";
   const KEY = "kakeibocchi-pwa";
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(_) {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(_) {} };
